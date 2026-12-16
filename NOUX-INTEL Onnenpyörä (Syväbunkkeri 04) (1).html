@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="fi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NOUX-INTEL // SYVÄBUNKKERI 04 — ONNENPYÖRÄ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0a0d10',
+            slatepanel: '#11161d',
+            slatedeep: '#0d1117',
+            slatehover: '#18202a',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0a0d10;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(217, 155, 38, 0.09) 0%, transparent 50%),
+        linear-gradient(rgba(16, 185, 129, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(16, 185, 129, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 26px 26px, 26px 26px;
+      overflow-x: hidden;
+    }
+
+    .glow-amber {
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.22), inset 0 0 12px rgba(245, 158, 11, 0.08);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.22), inset 0 0 12px rgba(16, 185, 129, 0.08);
+    }
+    .glow-crimson {
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.25), inset 0 0 12px rgba(239, 68, 68, 0.1);
+    }
+
+    /* Word Board Tile Styles */
+    .tile-cell {
+      aspect-ratio: 1 / 1.18;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+    .tile-empty {
+      background: #0b0f14;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .tile-masked {
+      background: linear-gradient(155deg, #132520, #0d1916);
+      border: 1.5px solid rgba(16, 185, 129, 0.5);
+      box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.15);
+    }
+    .tile-punct {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #fbbf24;
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.15);
+    }
+    .tile-revealed {
+      background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+      color: #090c10;
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.18);
+      animation: tileFlip 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes tileFlip {
+      0% { transform: scale(0.7) rotateY(90deg); filter: brightness(1.8); }
+      65% { transform: scale(1.08) rotateY(0deg); }
+      100% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+    }
+
+    @keyframes activePulse {
+      0%, 100% { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.35); }
+      50% { border-color: rgba(245, 158, 11, 0.45); box-shadow: 0 0 6px rgba(245, 158, 11, 0.12); }
+    }
+    .active-turn-card {
+      animation: activePulse 1.9s infinite ease-in-out;
+    }
+
+    @keyframes reactionFloat {
+      0% { opacity: 0; transform: translateY(16px) scale(0.85); }
+      15% { opacity: 1; transform: translateY(0) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-18px) scale(1); }
+      100% { opacity: 0; transform: translateY(-34px) scale(0.95); }
+    }
+    .reaction-toast {
+      animation: reactionFloat 2.6s forwards cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090c10; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-black">
+
+  <!-- ===================================================================== -->
+  <!-- TOP COMMAND HEADER                                                    -->
+  <!-- ===================================================================== -->
+  <header class="w-full border-b border-slate-800/90 bg-slatepanel/95 backdrop-blur-md px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 sticky top-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/45 flex items-center justify-center shrink-0 glow-amber">
+        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="3.5" />
+          <line x1="12" y1="2" x2="12" y2="5" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="5" y2="12" />
+          <line x1="19" y1="12" x2="22" y2="12" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-xs sm:text-sm font-black tracking-wider text-amber-400 truncate">NOUX-INTEL // SYVÄBUNKKERI 04</span>
+          <span class="hidden md:inline-flex px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 font-mono text-[10px] font-bold text-emerald-400">ONNENPYÖRÄ</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400 truncate">
+          <span id="connStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="headerTelemetryText" class="truncate">ALUSTETAAN BUNKKERIN VERKKOA...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <!-- Room Code + Copy Discord Invite (Shown in Online Game) -->
+      <div id="inGameRoomControls" class="hidden items-center gap-1.5">
+        <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/45 font-mono text-xs text-amber-300 flex items-center gap-1.5">
+          <span class="text-[10px] text-amber-400/80">HUONE</span>
+          <strong id="headerRoomCode" class="text-sm font-black tracking-widest text-amber-400">-----</strong>
+        </div>
+        <button onclick="copyDiscordInvite()" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/45 text-indigo-200 font-mono text-[11px] font-bold transition flex items-center gap-1" title="Kopioi valmis kutsuviesti Discordiin">
+          <span>📋</span>
+          <span class="hidden sm:inline">KOPIOI DISCORD-KUTSU</span>
+          <span class="sm:hidden">KUTSU</span>
+        </button>
+      </div>
+
+      <!-- Round Badge -->
+      <div id="headerRoundBadge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slatedeep border border-slate-700 font-mono text-xs text-slate-300">
+        <span class="text-slate-500 text-[10px]">KIERROS</span>
+        <strong id="headerRoundValue" class="text-emerald-400">1</strong>
+      </div>
+
+      <!-- Host Custom Puzzle Button -->
+      <button id="btnHeaderCustomPuzzle" onclick="openCustomPuzzleModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 font-mono text-[11px] font-bold transition">
+        + OMA SALAINEN TEHTÄVÄ
+      </button>
+
+      <!-- Sound Toggle -->
+      <button onclick="toggleMute()" class="px-2.5 py-1.5 rounded-lg bg-slatedeep hover:bg-slatehover border border-slate-700 text-slate-200 font-mono text-xs font-bold transition flex items-center gap-1" title="Äänet päälle/pois">
+        <span id="muteIcon">🔊</span>
+        <span id="muteText" class="hidden md:inline text-[11px]">ÄÄNET ON</span>
+      </button>
+
+      <!-- Exit / Lobby Button -->
+      <button id="btnHeaderLeave" onclick="leaveToLobby()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/45 text-red-300 font-mono text-[11px] font-bold transition">
+        POISTU
+      </button>
+    </div>
+  </header>
+
+  <!-- FLOATING REACTION OVERLAY -->
+  <div id="reactionOverlay" class="fixed top-20 right-4 z-40 pointer-events-none flex flex-col items-end gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1: LOBBY & MULTIPLAYER SETUP                                   -->
+  <!-- ===================================================================== -->
+  <main id="lobbyView" class="flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-4xl rounded-2xl bg-slatepanel border border-slate-800 p-4 sm:p-7 shadow-2xl space-y-5">
+
+      <!-- Intro Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 font-mono text-[11px] font-bold text-amber-400 mb-1.5">
+            MONINPELI // MOBIILI &amp; DESKTOP
+          </div>
+          <h1 class="text-xl sm:text-3xl font-black tracking-tight text-white">SYVÄBUNKKERI 04 <span class="text-amber-400">ONNENPYÖRÄ</span></h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Pelaa 2–5 kaverin kanssa Discord-puhelussa jokainen omalta puhelimelta tai koneelta.</p>
+        </div>
+        <div class="px-3 py-2 rounded-xl bg-slatedeep border border-slate-800 font-mono text-[11px] text-slate-400 shrink-0">
+          <div>TEHTÄVÄPANKKI: <strong class="text-emerald-400" id="lobbyPuzzleCount">74 LAUSETTA</strong></div>
+          <div>KATEGORIAT: <strong class="text-amber-400">6 + OMA TEHTÄVÄ</strong></div>
+        </div>
+      </div>
+
+      <!-- MODE SWITCHER TABS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="modeTabOnline" onclick="switchLobbyMode('online')" class="text-left p-4 rounded-xl border-2 border-amber-500 bg-amber-500/10 transition">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">TILA 01 // SUORA P2P-VERKKO</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-black font-mono text-[10px] font-black">SUOSITELTU</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white mt-1">VERKKOHUONE (ONLINE MONINPELI)</div>
+          <p class="text-xs text-slate-300 mt-1">Luo huone ja jaa 5-merkkinen koodi Discordissa. Jokainen pyörittää ja arvaa omalta puhelimelta tai koneelta.</p>
+        </button>
+
+        <button id="modeTabLocal" onclick="switchLobbyMode('local')" class="text-left p-4 rounded-xl border-2 border-slate-800 bg-slatedeep hover:border-emerald-500/45 transition">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider">TILA 02 // 1 RUUTU / STRIIMI</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold">HETI VALMIS</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white mt-1">DISCORD-STRIIMI (JAETTU NÄYTTÖ / 1 RUUTU)</div>
+          <p class="text-xs text-slate-300 mt-1">4 tai 5 pelaajaa yhdellä jaetulla ruudulla Discord-striimissä tai samalla laitteella yhdellä napautuksella.</p>
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL A: ONLINE MULTIPLAYER (WEBRTC / PEERJS P2P)                 -->
+      <!-- ================================================================= -->
+      <div id="onlineLobbySection" class="space-y-4">
+        <div id="onlineConnAlert" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 font-mono text-xs text-emerald-300 flex items-center justify-between gap-2">
+          <span id="onlineConnAlertText">🟢 ONLINE P2P VALMIS // Luo huone tai liity 5-merkkisellä koodilla (ei vaadi kirjautumista)!</span>
+          <span id="onlineConnSpinner" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        </div>
+
+        <!-- Create vs Join Grid (Hidden once inside an active waiting room) -->
+        <div id="onlineCreateJoinGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Host: Create Room -->
+          <div class="p-4 sm:p-5 rounded-xl bg-slatedeep border border-amber-500/35 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div>
+                <span class="font-mono text-[10px] font-bold text-amber-400 uppercase tracking-wider">ISÄNTÄ (HOST)</span>
+                <h2 class="text-lg font-black text-white">Luo uusi huone</h2>
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">OMA NIMIMERKKI</label>
+                <input id="createHostName" type="text" maxlength="16" placeholder="ESIM. MONARCH" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-mono text-[11px] text-slate-400 mb-1">PELAAJAMÄÄRÄ</label>
+                  <select id="createMaxPlayers" class="w-full px-3 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-xs font-bold text-white">
+                    <option value="4" selected>4 PELAAJAA</option>
+                    <option value="5">5 PELAAJAA</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-mono text-[11px] text-slate-400 mb-1">KATEGORIA</label>
+                  <select id="createCategorySelect" class="w-full px-3 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-xs font-bold text-white">
+                    <option value="KAIKKI">KAIKKI (74)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button id="btnCreateRoom" onclick="createOnlineRoom()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-amber transition active:scale-[0.99]">
+              LUO HUONE &amp; KOODI &rarr;
+            </button>
+          </div>
+
+          <!-- Guest: Join Room -->
+          <div class="p-4 sm:p-5 rounded-xl bg-slatedeep border border-emerald-500/35 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div>
+                <span class="font-mono text-[10px] font-bold text-emerald-400 uppercase tracking-wider">PELAAJA</span>
+                <h2 class="text-lg font-black text-white">Liity huoneeseen</h2>
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">OMA NIMIMERKKI</label>
+                <input id="joinPlayerName" type="text" maxlength="16" placeholder="ESIM. OPERAATTORI" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">5-MERKKINEN HUONEKOODI</label>
+                <input id="joinCodeInput" type="text" maxlength="5" placeholder="BUNKR" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-xl font-black tracking-[0.3em] text-emerald-400 uppercase text-center" />
+              </div>
+            </div>
+
+            <button id="btnJoinRoom" onclick="joinOnlineRoom()" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-emerald transition active:scale-[0.99]">
+              LIITY HUONEESEEN &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Online Waiting Room -->
+        <div id="onlineWaitingRoom" class="hidden p-5 rounded-2xl bg-slatedeep border-2 border-amber-500/60 space-y-4 glow-amber">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <div class="font-mono text-[11px] font-bold text-amber-400 uppercase">HUONE VALMIS // JAA LINKKI JA KOODI KAVEREILLE DISCORDISSA</div>
+              <div class="flex flex-wrap items-center gap-3 mt-1">
+                <span id="waitingCodeText" class="font-mono text-3xl sm:text-4xl font-black tracking-[0.22em] text-white">-----</span>
+                <button onclick="copyDiscordInvite()" class="px-3.5 py-2 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/50 text-indigo-200 font-mono text-xs font-bold transition">
+                  📋 KOPIOI DISCORD-KUTSU
+                </button>
+              </div>
+            </div>
+            <div class="font-mono text-xs text-slate-400">
+              PELAAJIA: <strong id="waitingCountText" class="text-emerald-400 text-base">1 / 4</strong>
+            </div>
+          </div>
+
+          <div id="waitingRosterGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+            <!-- Player slots rendered here -->
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button onclick="leaveToLobby()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">
+              &larr; POISTU HUONEESTA
+            </button>
+            <div id="waitingHostControls" class="flex items-center gap-2">
+              <span id="waitingGuestMsg" class="font-mono text-xs text-slate-400">Odotetaan isännän käynnistystä...</span>
+              <button id="btnStartOnlineGame" onclick="hostStartOnlineGame()" class="hidden px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-emerald">
+                ALOITA PELI &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL B: DISCORD STREAM / SHARED SCREEN SETUP                     -->
+      <!-- ================================================================= -->
+      <div id="localLobbySection" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+            <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2">PELAAJIEN MÄÄRÄ (4 TAI 5 SUOSITELTU)</label>
+            <div class="grid grid-cols-4 gap-2">
+              <button onclick="setLocalCount(2)" data-lcount="2" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">2</button>
+              <button onclick="setLocalCount(3)" data-lcount="3" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">3</button>
+              <button onclick="setLocalCount(4)" data-lcount="4" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300">4</button>
+              <button onclick="setLocalCount(5)" data-lcount="5" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">5</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+            <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2">TEHTÄVÄKATEGORIA</label>
+            <select id="localCategorySelect" class="w-full px-3 py-2.5 rounded-lg bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-xs font-bold text-white">
+              <option value="KAIKKI">KAIKKI KATEGORIAT (74)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+          <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2.5">OPERAATTORIEN NIMET</label>
+          <div id="localNamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <button onclick="startLocalMatch()" class="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base uppercase tracking-wider shadow-lg glow-emerald transition active:scale-[0.99]">
+          KÄYNNISTÄ DISCORD-STRIIMI (1 RUUTU) &rarr;
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL A: ONLINE MULTIPLAYER (FIREBASE FIRESTORE)                  -->
+      <!-- ================================================================= -->
+      <div id="onlineLobbySection" class="space-y-4">
+        <div id="onlineConnAlert" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 font-mono text-xs text-amber-200 flex items-center justify-between gap-2">
+          <span id="onlineConnAlertText">Yhdistetään reaaliaikaiseen pelipalvelimeen...</span>
+          <span id="onlineConnSpinner" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+        </div>
+
+        <!-- Create vs Join Grid (Hidden once inside an active waiting room) -->
+        <div id="onlineCreateJoinGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Host: Create Room -->
+          <div class="p-4 sm:p-5 rounded-xl bg-slatedeep border border-amber-500/35 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div>
+                <span class="font-mono text-[10px] font-bold text-amber-400 uppercase tracking-wider">ISÄNTÄ (HOST)</span>
+                <h2 class="text-lg font-black text-white">Luo uusi huone</h2>
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">OMA NIMIMERKKI</label>
+                <input id="createHostName" type="text" maxlength="16" placeholder="ESIM. MONARCH" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-mono text-[11px] text-slate-400 mb-1">PELAAJAMÄÄRÄ</label>
+                  <select id="createMaxPlayers" class="w-full px-3 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-xs font-bold text-white">
+                    <option value="4" selected>4 PELAAJAA</option>
+                    <option value="5">5 PELAAJAA</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-mono text-[11px] text-slate-400 mb-1">KATEGORIA</label>
+                  <select id="createCategorySelect" class="w-full px-3 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-xs font-bold text-white">
+                    <option value="KAIKKI">KAIKKI (74)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button id="btnCreateRoom" onclick="createOnlineRoom()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-amber transition active:scale-[0.99]">
+              LUO HUONE &amp; KOODI &rarr;
+            </button>
+          </div>
+
+          <!-- Guest: Join Room -->
+          <div class="p-4 sm:p-5 rounded-xl bg-slatedeep border border-emerald-500/35 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div>
+                <span class="font-mono text-[10px] font-bold text-emerald-400 uppercase tracking-wider">PELAAJA</span>
+                <h2 class="text-lg font-black text-white">Liity huoneeseen</h2>
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">OMA NIMIMERKKI</label>
+                <input id="joinPlayerName" type="text" maxlength="16" placeholder="ESIM. OPERAATTORI" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+              </div>
+
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 mb-1">4-MERKKINEN HUONEKOODI</label>
+                <input id="joinCodeInput" type="text" maxlength="4" placeholder="BUNK" class="w-full px-3.5 py-2.5 rounded-xl bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-xl font-black tracking-[0.35em] text-emerald-400 uppercase text-center" />
+              </div>
+            </div>
+
+            <button id="btnJoinRoom" onclick="joinOnlineRoom()" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-emerald transition active:scale-[0.99]">
+              LIITY HUONEESEEN &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Online Waiting Room -->
+        <div id="onlineWaitingRoom" class="hidden p-5 rounded-2xl bg-slatedeep border-2 border-amber-500/60 space-y-4 glow-amber">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <div class="font-mono text-[11px] font-bold text-amber-400 uppercase">HUONE VALMIS // JAA KOODI KAVEREILLE DISCORDISSA</div>
+              <div class="flex items-center gap-3 mt-1">
+                <span id="waitingCodeText" class="font-mono text-3xl sm:text-4xl font-black tracking-[0.25em] text-white">----</span>
+                <button onclick="copyDiscordInvite()" class="px-3.5 py-2 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/50 text-indigo-200 font-mono text-xs font-bold transition">
+                  📋 KOPIOI DISCORD-KUTSU
+                </button>
+              </div>
+            </div>
+            <div class="font-mono text-xs text-slate-400">
+              PELAAJIA: <strong id="waitingCountText" class="text-emerald-400 text-base">1 / 4</strong>
+            </div>
+          </div>
+
+          <div id="waitingRosterGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+            <!-- Player slots rendered here -->
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button onclick="leaveToLobby()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">
+              &larr; POISTU HUONEESTA
+            </button>
+            <div id="waitingHostControls" class="flex items-center gap-2">
+              <span id="waitingGuestMsg" class="font-mono text-xs text-slate-400">Odotetaan isännän käynnistystä...</span>
+              <button id="btnStartOnlineGame" onclick="hostStartOnlineGame()" class="hidden px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm uppercase tracking-wider shadow-lg glow-emerald">
+                KÄYNNISTÄ PELI NYT &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL B: LOCAL / SHARED SCREEN SETUP                              -->
+      <!-- ================================================================= -->
+      <div id="localLobbySection" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+            <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2">PELAAJIEN MÄÄRÄ (2–5)</label>
+            <div class="grid grid-cols-4 gap-2">
+              <button onclick="setLocalCount(2)" data-lcount="2" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">2</button>
+              <button onclick="setLocalCount(3)" data-lcount="3" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">3</button>
+              <button onclick="setLocalCount(4)" data-lcount="4" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300">4</button>
+              <button onclick="setLocalCount(5)" data-lcount="5" class="lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300">5</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+            <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2">TEHTÄVÄKATEGORIA</label>
+            <select id="localCategorySelect" class="w-full px-3 py-2.5 rounded-lg bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-xs font-bold text-white">
+              <option value="KAIKKI">KAIKKI KATEGORIAT (74)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slatedeep border border-slate-800">
+          <label class="block font-mono text-[11px] font-bold text-slate-400 uppercase mb-2.5">OPERAATTORIEN NIMET</label>
+          <div id="localNamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <button onclick="startLocalMatch()" class="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base uppercase tracking-wider shadow-lg glow-emerald transition active:scale-[0.99]">
+          ALOITA PAIKALLINEN PELI &rarr;
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 2: ACTIVE GAME ARENA (MOBILE-FIRST & DESKTOP RESPONSIVE)       -->
+  <!-- ===================================================================== -->
+  <main id="gameView" class="hidden flex-1 flex flex-col justify-between p-2 sm:p-4 max-w-[1560px] w-full mx-auto gap-2.5 sm:gap-3.5">
+
+    <!-- SCOREBOARD: 2–5 PLAYER CARDS -->
+    <section id="playersScoreboard" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- MAIN ARENA: WHEEL (LEFT) + BOARD & KEYBOARD (RIGHT) -->
+    <section class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+      <!-- LEFT: 24-SEGMENT INTERACTIVE WHEEL -->
+      <div class="lg:col-span-5 rounded-2xl bg-slatepanel border border-slate-800 p-3 sm:p-4 flex flex-col items-center justify-between gap-2.5 shadow-xl">
+        <div class="w-full flex items-center justify-between font-mono text-[11px] text-slate-400">
+          <span>24-SEKTORINEN PYÖRÄ</span>
+          <span id="wheelRpmBadge" class="text-amber-400 font-bold">RPM: 0.0</span>
+        </div>
+
+        <div id="wheelBox" class="relative w-full max-w-[310px] sm:max-w-[370px] aspect-square flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
+          <canvas id="wheelCanvas" class="w-full h-full block rounded-full"></canvas>
+        </div>
+
+        <div class="w-full space-y-2">
+          <div id="lastSpinBanner" class="w-full py-2 px-3 rounded-xl bg-slatedeep border border-slate-800 text-center font-mono text-xs sm:text-sm font-extrabold text-amber-300 truncate">
+            VALMIINA PYÖRÄYTYKSEEN
+          </div>
+
+          <button id="btnSpin" onclick="requestSpin()" class="w-full py-3.5 sm:py-4 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800/80 disabled:text-slate-500 disabled:border-slate-700 disabled:shadow-none text-black font-black text-sm sm:text-base tracking-wider uppercase border border-amber-300 shadow-lg glow-amber transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>🎡 PYÖRÄYTÄ PYÖRÄÄ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: WORD BOARD + TURN ACTIONS + FINNISH KEYBOARD + DISCORD REACTIONS -->
+      <div class="lg:col-span-7 rounded-2xl bg-slatepanel border border-slate-800 p-3 sm:p-4 flex flex-col justify-between gap-2.5 shadow-xl">
+
+        <!-- Category & Progress -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slatedeep border border-amber-500/35">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <span id="boardCategoryLabel" class="font-mono text-xs sm:text-sm font-black text-amber-400 uppercase truncate">NOUX-INTEL ARKISTO</span>
+            </div>
+            <span id="boardProgressLabel" class="font-mono text-[11px] text-slate-400 shrink-0">0 / 0</span>
+          </div>
+
+          <div id="allConsonantsAlert" class="hidden px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-amber-300 font-mono text-[11px] font-bold text-center">
+            KAIKKI KONSONANTIT PALJASTETTU — OSTA VOKAALI TAI ARVAA RATKAISU!
+          </div>
+        </div>
+
+        <!-- 4x14 WORD BOARD -->
+        <div class="w-full bg-obsidian p-1.5 sm:p-2.5 rounded-xl border border-slate-800 shadow-inner">
+          <div id="wordBoardGrid" class="grid gap-1 sm:gap-1.5" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+            <!-- Dynamic grid tiles -->
+          </div>
+        </div>
+
+        <!-- ACTIVE TURN PROMPT + GM OVERRIDE -->
+        <div class="px-3 py-2.5 rounded-xl bg-slatedeep border border-emerald-500/35 flex items-center justify-between gap-2">
+          <span id="turnStatusMessage" class="font-mono text-xs sm:text-sm font-bold text-emerald-300 leading-snug">Odotetaan siirtoa...</span>
+          <button id="btnGmForceTurn" onclick="gmForceNextTurn()" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-500/45 text-red-300 font-mono text-[10px] font-extrabold uppercase" title="Isännän ohitus: siirrä vuoro seuraavalle jos pelaaja on AFK">
+            GM / PAKOTA VUORO
+          </button>
+        </div>
+
+        <!-- VOWEL BUY & SOLVE BUTTONS -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnBuyVowel" onclick="toggleBuyVowelMode()" class="py-3 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-35 disabled:pointer-events-none border border-amber-500/50 text-amber-300 font-mono text-xs sm:text-sm font-black transition flex items-center justify-center gap-1.5">
+            <span>OSTA VOKAALI</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 text-[10px]">250 €</span>
+          </button>
+
+          <button id="btnSolveModal" onclick="openSolveModal()" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-35 disabled:pointer-events-none border border-emerald-500/50 text-emerald-300 font-mono text-xs sm:text-sm font-black transition flex items-center justify-center gap-1.5">
+            <span>ARVAA RATKAISU</span>
+          </button>
+        </div>
+
+        <!-- FINNISH ALPHABET KEYBOARD (LARGE MOBILE TAP TARGETS) -->
+        <div class="space-y-2 pt-1 border-t border-slate-800/80">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-[10px] font-bold text-slate-400 uppercase">KONSONANTIT</span>
+              <span id="pickConsonantTag" class="hidden font-mono text-[10px] font-black text-emerald-400 animate-pulse">VALITSE KONSONANTTI &darr;</span>
+            </div>
+            <div id="consonantsGrid" class="grid grid-cols-7 sm:grid-cols-10 gap-1 sm:gap-1.5"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-[10px] font-bold text-amber-400/90 uppercase">VOKAALIT (250 €)</span>
+              <span id="pickVowelTag" class="hidden font-mono text-[10px] font-black text-amber-300 animate-pulse">VALITSE VOKAALI &darr;</span>
+            </div>
+            <div id="vowelsGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- DISCORD LIVE REACTIONS & EVENT LOG -->
+        <div class="pt-1.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-mono text-[10px] text-slate-500 uppercase mr-0.5">REAKTIOT:</span>
+            <button onclick="sendQuickReaction('🔥 KOVA')" class="px-2.5 py-1.5 rounded-lg bg-slatedeep hover:bg-slatehover border border-slate-700 text-xs font-mono font-bold text-amber-300 active:scale-95 transition">🔥 KOVA</button>
+            <button onclick="sendQuickReaction('💀 ROSVO!')" class="px-2.5 py-1.5 rounded-lg bg-slatedeep hover:bg-slatehover border border-slate-700 text-xs font-mono font-bold text-red-400 active:scale-95 transition">💀 ROSVO!</button>
+            <button onclick="sendQuickReaction('🎯 OSUMA')" class="px-2.5 py-1.5 rounded-lg bg-slatedeep hover:bg-slatehover border border-slate-700 text-xs font-mono font-bold text-emerald-400 active:scale-95 transition">🎯 OSUMA</button>
+            <button onclick="sendQuickReaction('🧠 NEROKAS')" class="px-2.5 py-1.5 rounded-lg bg-slatedeep hover:bg-slatehover border border-slate-700 text-xs font-mono font-bold text-sky-300 active:scale-95 transition">🧠 NEROKAS</button>
+          </div>
+          <div id="miniEventLog" class="font-mono text-[11px] text-slate-400 truncate max-w-full sm:max-w-[260px]">
+            Loki valmis.
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SOLVE PUZZLE                                                 -->
+  <!-- ===================================================================== -->
+  <div id="solveModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slatepanel border-2 border-emerald-500/60 p-5 sm:p-6 shadow-2xl glow-emerald space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-xs font-black text-emerald-400 uppercase tracking-wider">ARVAA KOKO RATKAISU</span>
+        <button onclick="closeSolveModal()" class="text-slate-400 hover:text-white font-mono text-base px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">Oikea ratkaisu siirtää kierrospottisi (vähintään 500 €) kokonaispottiin. Väärä arvaus siirtää vuoron seuraavalle!</p>
+      <input id="solveGuessInput" type="text" autocomplete="off" placeholder="KIRJOITA RATKAISU TÄHÄN..." class="w-full px-4 py-3.5 rounded-xl bg-obsidian border-2 border-emerald-500/50 focus:border-emerald-400 focus:outline-none font-mono text-base font-black text-white uppercase tracking-wider" />
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeSolveModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-mono text-xs font-bold">PERUUTA</button>
+        <button onclick="submitSolveGuess()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm uppercase">LUKITSE VASTAUS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ROUND OVER & DEBRIEF                                         -->
+  <!-- ===================================================================== -->
+  <div id="roundOverModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slatepanel border-2 border-amber-400 p-5 sm:p-6 shadow-2xl glow-amber space-y-4">
+      <div class="inline-flex px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 font-mono text-[11px] font-bold text-emerald-300">
+        KIERROS RATKAISTU
+      </div>
+      <h2 id="roundWinnerHeading" class="text-xl sm:text-2xl font-black text-white">OPERAATTORI RATKAISI TEHTÄVÄN!</h2>
+      <div class="p-3.5 rounded-xl bg-obsidian border border-amber-500/35 text-center">
+        <div id="solvedCategoryBadge" class="font-mono text-[10px] text-slate-400 mb-1">KATEGORIA</div>
+        <div id="solvedPhraseText" class="font-mono text-base sm:text-xl font-black text-amber-400 tracking-wider">RATKAISU</div>
+      </div>
+      <div class="p-3.5 rounded-xl bg-slatedeep border border-slate-800">
+        <div class="font-mono text-[10px] font-bold text-emerald-400 uppercase mb-1">NOUX-INTEL TIEDUSTELUKOONTI:</div>
+        <p id="solvedDebriefBody" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <div class="font-mono text-xs text-amber-300">VOITTO: <strong id="solvedWinAmount">+500 €</strong></div>
+        <button id="btnNextRoundTrigger" onclick="startNextRound()" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-black font-black text-xs sm:text-sm uppercase tracking-wider">
+          SEURAAVA KIERROS &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: HOST CUSTOM SECRET PUZZLE                                    -->
+  <!-- ===================================================================== -->
+  <div id="customPuzzleModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slatepanel border-2 border-amber-500/60 p-5 sm:p-6 shadow-2xl glow-amber space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-xs font-black text-amber-400 uppercase">+ OMA SALAINEN TEHTÄVÄ</span>
+        <button onclick="closeCustomPuzzleModal()" class="text-slate-400 hover:text-white font-mono text-base px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">Syötä oma luokitus ja salainen lause. Teksti on piilotettu tähdillä, jotta ruudunjako ei paljasta vastausta.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block font-mono text-[11px] text-slate-400 mb-1">KATEGORIA</label>
+          <input id="customCategoryInput" type="text" maxlength="32" value="SALAINEN OPERAATIO" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-mono text-[11px] text-slate-400">SALAINEN LAUSE (MAX 52 MERKKIÄ)</label>
+            <button type="button" onclick="toggleCustomSecretVisibility()" id="btnToggleCustomVis" class="font-mono text-[11px] text-amber-400 hover:underline">NÄYTÄ TEKSTI</button>
+          </div>
+          <input id="customPhraseInput" type="password" maxlength="52" placeholder="KIRJOITA SALAINEN LAUSE..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-sm font-bold text-white uppercase" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeCustomPuzzleModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-mono text-xs font-bold">PERUUTA</button>
+        <button onclick="launchCustomSecretPuzzle()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs sm:text-sm uppercase">LATAA TAULULLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST BANNER -->
+  <div id="toastNotification" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 w-max max-w-[92vw]">
+    <div id="toastText" class="px-4 py-2.5 rounded-xl bg-slatepanel border border-amber-500/60 text-amber-300 font-mono text-xs sm:text-sm font-bold shadow-2xl text-center">
+      ILMOITUS
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PEERJS WEBRTC P2P MULTIPLAYER ENGINE + GAME LOGIC                     -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =========================================================================
+       1. PUZZLE BANK (74 FINNISH PHRASES ACROSS 6 CATEGORIES)
+       ========================================================================= */
+    const PUZZLES = [
+      // 1. NOUX-INTEL ARKISTO (14)
+      { category: "NOUX-INTEL ARKISTO", phrase: "ITÄMEREN MOREENIHARJANNE", debrief: "Geologinen konsensus: jääkauden jättämä luonnollinen muodostuma, ei uponnut avaruusalus." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "OSSI MONARCH KETOLA", debrief: "Korkean riskinsietokyvyn peliteoreetikko, 0 % talon edun kasino ja ennätykselliset pokeripotit." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "NELULI VIIDENSADAN PUTKI", debrief: "500 peräkkäistä voittoa 15 uniikin kirjaimen avausvasaralla ilman yhtäkään hutia." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "BANAANIMANTELIJAUHOLETUT", debrief: "Puolikypsä banaani mikrossa sulatetun voin kanssa — tuhti ja nopea iltapalaprotokolla." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "VALURAUTAPADAN RUSKEA KASTIKE", debrief: "Lihan paistorasvaan ruskistetut jauhot, hunajaa ja omenasiiderietikkaa." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "SYVÄBUNKKERI NELJÄ", debrief: "Sensuroimaton tilannekuva suoraan peruskallion alta ilman kiertelyä." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "NUUKSION VARJOASEMA", debrief: "Espoon ja Uudenmaan rajalla sijaitseva Noux-Intelin epävirallinen tukikohta." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "POHJE JA PÄTKÄ", debrief: "Kineettinen isku ja hallittu työmaa — turha selittely leikataan kerralla poikki." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "LÖYSÄ KOIVU MERTA", debrief: "Täydellinen 15 uniikin kirjaimen tiedustelusarja, joka kattaa kaikki suomen vokaalit." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "LATTIALANTIONNOSTON HUIPPUSUPISTUS", debrief: "Suoraan loppuojennuksen staattiseen pitoon ilman penkin liukumista tai turhaa virittelyä." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "EPISTEEMINEN KOHINANSUODATIN", debrief: "Noux-Intelin ydinalgoritmi: riisutaan tunnekuohu ja tarkistetaan kova signaali." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "KOLUMBIAN ALUMIINIPALLO", debrief: "Buga Sphere — tavallinen alumiini-piivaluseos ilman ilmakehän kitkakuumuuden jälkiä." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "SUMERIN JA SUOMEN SUKULAISUUS", debrief: "Simo Parpolan yli 3 300 sanan vertailu — kiehtova hypoteesi ilman säännöllisiä äännelakeja." },
+      { category: "NOUX-INTEL ARKISTO", phrase: "KREMLIN KAUNIIT RAPORTIT", debrief: "Kun komentoketju pelkää huonoja uutisia, kartalle piirretään satakertaisia valtauksia." },
+
+      // 2. SUOMALAISET SANONNAT (12)
+      { category: "SUOMALAISET SANONNAT", phrase: "EI KYSYVÄ TIELTÄ EKSY", debrief: "Suomalainen perusohje tiedusteluun ja maastonavigointiin." },
+      { category: "SUOMALAISET SANONNAT", phrase: "JOKA KUUSEEN KURKOTTAA KATAJAAN KAPSAHTAA", debrief: "Ylimitoitettu riskinotto johtaa usein näyttävään mahalaskuun." },
+      { category: "SUOMALAISET SANONNAT", phrase: "KYLMÄ KAHVI KAUNISTAA", debrief: "Perinteinen selitys sille, miksi termospullo unohtui työpöydälle kolmeksi tunniksi." },
+      { category: "SUOMALAISET SANONNAT", phrase: "PITÄÄKÖ RAUTALANGASTA VÄÄNTÄÄ", debrief: "Kun yksinkertainen ohje vaatii vielä viimeisen mekaanisen rautalankamallin." },
+      { category: "SUOMALAISET SANONNAT", phrase: "AHNEUS ON HYVÄ RENKI MUTTA HUONO ISÄNTÄ", debrief: "Kunnianhimo toimii moottorina niin kauan kuin se pysyy hallinnassa." },
+      { category: "SUOMALAISET SANONNAT", phrase: "SE KOIRA ÄLÄHTÄÄ JOHON KALIKKA KALAHTAA", debrief: "Puolustautumisreaktio paljastaa osuman tarkemmin kuin mikään kuulustelu." },
+      { category: "SUOMALAISET SANONNAT", phrase: "EI HAUKKUVA KOIRA PURE", debrief: "Kovaäänisin uhittelija on harvoin todellinen toimija." },
+      { category: "SUOMALAISET SANONNAT", phrase: "OMA KEHU HAISEE", debrief: "Suomalainen vaatimattomuusnormi, jota internetissä rikotaan sekunnin välein." },
+      { category: "SUOMALAISET SANONNAT", phrase: "SATA LASISSA ILMAN JARRUJA", debrief: "Täysivauhtinen suoritus alusta loppuun saakka ilman peruuttelua." },
+      { category: "SUOMALAISET SANONNAT", phrase: "HILJAA HYVÄ TULEE", debrief: "Kärsivällinen ja huolellinen työ tuottaa kestävän lopputuloksen." },
+      { category: "SUOMALAISET SANONNAT", phrase: "Sitä SAA MITÄ TILAA", debrief: "Syy-seuraussuhteen kylmä laki arkielämässä." },
+      { category: "SUOMALAISET SANONNAT", phrase: "VAHINKO EI TULE KELLO KAULASSA", debrief: "Ennakointi ja varautuminen maksavat itsensä takaisin juuri kriittisellä hetkellä." },
+
+      // 3. HISTORIA & GEOPOLITIIKKA (12)
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "KAKSOISVIRTAINMAAN SAVITAULUT", debrief: "Urukin kirjanpitonappuloista kehittyi maailman ensimmäinen kirjoitusjärjestelmä noin 3400 eaa." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "ASSYRIALAINEN ELÄMÄN PUU", debrief: "Muinaisen Mesopotamian palatsireliefien pyhä kaavio ja luku 360." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "GILGAMESH JA IKUINEN ELÄMÄ", debrief: "Maailman vanhin säilynyt sankarieepos kahdellatoista savitaululla." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "VIIKINKIEN IDÄNTIE KONSTANTINOPOLIIN", debrief: "Varjagien kauppa- ja sotareitti Itämereltä pitkin Venäjän jokia Bysanttiin." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "HAKKAA PÄÄLLE POHJAN POIKA", debrief: "Suomalaisen ratsuväen historiallinen sotahuuto 30-vuotisesta sodasta." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "TROIJAN PUUHEVONEN", debrief: "Kymmenvuotisen piirityksen ratkaissut sotajuoni." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "ALEKSANTERI SUUREN VALLOITUKSET", debrief: "Makedonian kuningas ulotti valtakuntansa Kreikasta aina Indus-joelle asti." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "REFLEKSIIVINEN KONTROLLI JA MASKIROVKA", debrief: "Venäläisen sotilasdoktriinin oppi vastustajan harhauttamisesta ja päätöksenteon ohjaamisesta." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "TALVISODAN IHME JA MOTTITAKTIIKKA", debrief: "Suomalaisten liikkuva sodankäynti ja maastontuntemus talvella 1939–1940." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "ROOMAN VALTAKUNNAN TUHO", debrief: "Sisäiset kriisit ja kansainvaellukset kaatoivat Länsi-Rooman vuonna 476." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "KYLMÄN SODAN AVARUUSKILPA", debrief: "Sputnikista Apollo 11 -kuulentoon ulottunut suurvaltojen teknologinen kilpajuoksu." },
+      { category: "HISTORIA & GEOPOLITIIKKA", phrase: "BABYLONIAN RIippuVAT PUUTARHAT", debrief: "Yksi antiikin maailman seitsemästä ihmeestä." },
+
+      // 4. FYSIIKKA & TEKNOLOGIA (12)
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "KVANTTILOMITTUMINEN AVARUUDESSA", debrief: "Hiukkasten välinen välitön korrelaatio ilman valoa nopeampaa viestintäsignaalia." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "VALONNOPEUDEN RIKKOMATON RAJA", debrief: "299 792 458 metriä sekunnissa tyhjiössä — universumin ehdoton nopeusrajoitus." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "MUSTAN AUKON TAPAHTUMAHORISONTTI", debrief: "Raja, jonka sisäpuolelta edes valo ei kykene pakenemaan painovoimakentästä." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "TERMODYNAMIIKAN TOINEN PÄÄSÄÄNTÖ", debrief: "Eristetyn järjestelmän epäjärjestys eli entropia kasvaa aina ajan kuluessa." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "RADIOHIILIAJOITUKSEN PUOLIINTUMISAIKA", debrief: "Hiili-14-isotoopin puoliintumisaika on 5 730 vuotta." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "SUHTEELLISUUSTEORIA JA AIKADILATAATIO", debrief: "Suuri nopeus ja voimakas painovoima hidastavat ajan kulkua paikallisesti." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "SEISMOLOGINEN MITTAUSASEMA", debrief: "Herkät seismometrit rekisteröivät maankuoren värähtelyt satojen kilometrien päästä." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "SYVÄMEREN HYDROSTAATTINEN PAINE", debrief: "Jokaista kymmentä syvyysmetriä kohden paine kasvaa yhdellä ilmakehällä." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "ALUMIINISEOKSEN SULAMISPISTE", debrief: "Alumiini sulaa noin 660 celsiusasteessa — kaukana ilmakehän kitkakuumuudesta." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "TEKOÄLYN KONTEKSTI-IKKUNA", debrief: "Muistipuskuri, jonka sisällä kielimalli käsittelee aktiivista keskusteluhistoriaa." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "YDINVOIMALAN KAKSOISSUOJARAKENNUS", debrief: "Teräsbetoninen suojakuori estää päästöt ympäristöön kaikissa häiriötilanteissa." },
+      { category: "FYSIIKKA & TEKNOLOGIA", phrase: "MAGNEETTIKENTÄN NAPOJEN VAIHTO", debrief: "Maan magneettiset navat ovat kääntyneet satoja kertoja geologisen historian aikana." },
+
+      // 5. POPKULTTUURI & URHEILU (12)
+      { category: "POPKULTTUURI & URHEILU", phrase: "KUKA VIRITTI ANSAN ROGER RABBIT", debrief: "Vuoden 1988 klassikkoelokuva, joka yhdisti live-näyttelijät ja piirroshahmot." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "TARU SORMUSTEN HERRASTA", debrief: "J.R.R. Tolkienin eeppinen fantasiatrilogia Keski-Maan kohtalosta." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "TUNTEMATON SOTILAS", debrief: "Väinö Linnan klassikkoromaani ja suomalaisen elokuvahistorian kulmakivi." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "SUOMEN JÄÄKIEKKOMAAJOUKKUE LEIJONAT", debrief: "Kevään MM-kisojen ja olympialaisten seuratuin suomalaisjoukkue." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "MATRIX JA PUNAINEN PILLERI", debrief: "Valinta mukavan illuusion ja karun todellisuuden välillä." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "GRAND THEFT AUTO VIISI", debrief: "Kaikkien aikojen menestyneimpiä avoimen maailman toimintapelejä." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "COUNTER STRIKE MAJOR TURNAUS", debrief: "E-urheilun arvostetuimmat mestaruuskilpailut." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "TÄHTIEN SOTA IMPERIUMIN VASTAISKU", debrief: "Vuoden 1980 jatko-osa ja elokuvahistorian tunnetuin juonenkäänne." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "INDIANA JONES JA KADONNUT AARRE", debrief: "Arkeologi seikkailemassa liitonarkin perässä vuoden 1981 klassikossa." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "MAKSIMIVOIMA JA HYPERTROFIA", debrief: "Kuntosaliharjoittelun kaksi keskeistä harjoitusvastetta." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "PATRIK ANTONIUS JA HIGH STAKES POKERI", debrief: "Suomalaisen Poker Hall of Fame -jäsenen miljoonaluokan käteispelit." },
+      { category: "POPKULTTUURI & URHEILU", phrase: "TERMINATOR TUOMIOPÄIVÄ", debrief: "Vuoden 1991 toimintaelokuvien mestariteos." },
+
+      // 6. RUOKA & ERÄMAA (12)
+      { category: "RUOKA & ERÄMAA", phrase: "KARKEA MERISUOLA JA VOI", debrief: "Kaksi peruspilaria, joilla kotiruoka nousee uudelle tasolle." },
+      { category: "RUOKA & ERÄMAA", phrase: "SAVUSTETTU MERITAIMEN JA UUDET PERUNAT", debrief: "Suomalaisen kesän ja saariston lyömätön klassikkoyhdistelmä." },
+      { category: "RUOKA & ERÄMAA", phrase: "LÄMMIN MAITORAHKA JA MUSTIKAT", debrief: "Korkean proteiinin iltapala, joka pitää nälän loitolla aamuun asti." },
+      { category: "RUOKA & ERÄMAA", phrase: "NUOTIOKAHVIT NOKIPANNUSSA", debrief: "Eräretken tärkein huoltotauko avotulen äärellä." },
+      { category: "RUOKA & ERÄMAA", phrase: "KOIVUHALKO JA TUOHI", debrief: "Varma sytyke ja tasainen lämpö suomalaisessa kiukaassa ja takassa." },
+      { category: "RUOKA & ERÄMAA", phrase: "PERJANTAI-ILLAN PUUSAUNAN LÖYLYT", debrief: "Viikon nollaus ja höyryjen päästö kunnon löylyissä." },
+      { category: "RUOKA & ERÄMAA", phrase: "PAISTETUT MUIKUT JA VALKOSIPULIKASTIKE", debrief: "Rapeaksi voissa paistettu järvikalaherkku." },
+      { category: "RUOKA & ERÄMAA", phrase: "KARJALANPAISTI UUNISSA", debrief: "Hitaasti haudutettu lihapata, jossa maustepippuri ja laakerinlehti tekevät taikojaan." },
+      { category: "RUOKA & ERÄMAA", phrase: "SUURHAUKI KAISLIKON REUNASTA", debrief: "Syksyisen uistelun ja heittokalastuksen huippuhetki." },
+      { category: "RUOKA & ERÄMAA", phrase: "PORONKÄRISTYS JA PUOLUKKASURVOS", debrief: "Lapin klassikkoruoka perunamuusin kera." },
+      { category: "RUOKA & ERÄMAA", phrase: "OMENASIIDERIETIKKA JA HUNAJAA", debrief: "Hapon ja makeuden tasapaino, joka leikkaa rasvaisuuden kastikkeesta." },
+      { category: "RUOKA & ERÄMAA", phrase: "KORVAPIUHA JA TERMOSKAHVI", debrief: "Kenttäoperaattorin perusvarustus kylmään aamuvuoroon." }
+    ];
+
+    const CONSONANTS = ['B','C','D','F','G','H','J','K','L','M','N','P','Q','R','S','T','V','W','X','Z'];
+    const VOWELS = ['A','E','I','O','U','Y','Å','Ä','Ö'];
+    const VOWEL_PRICE = 250;
+    const PUNCTUATION_CHARS = ['-', ':', ',', '.', '!', '?', "'", '&'];
+    const GUESSABLE_REGEX = /^[A-ZÅÄÖ0-9]$/;
+    const ALLOWED_BOARD_REGEX = /[^A-ZÅÄÖ0-9 \-:,.!?'&]/g;
+
+    /* =========================================================================
+       2. 24-WEDGE WHEEL DEFINITION
+       ========================================================================= */
+    const WEDGES = [
+      { label: "JACKPOT", sub: "2500 €", type: "cash", value: 2500, bg: "#d97706", fg: "#ffffff" },
+      { label: "150 €", sub: "", type: "cash", value: 150, bg: "#111822", fg: "#34d399" },
+      { label: "400 €", sub: "", type: "cash", value: 400, bg: "#172230", fg: "#f8fafc" },
+      { label: "ROSVO", sub: "0 €", type: "bankrupt", value: 0, bg: "#991b1b", fg: "#fecaca" },
+      { label: "250 €", sub: "", type: "cash", value: 250, bg: "#111822", fg: "#34d399" },
+      { label: "600 €", sub: "", type: "cash", value: 600, bg: "#172230", fg: "#f8fafc" },
+      { label: "TUPLAUS", sub: "2X", type: "double", value: 200, bg: "#b45309", fg: "#fef3c7" },
+      { label: "100 €", sub: "", type: "cash", value: 100, bg: "#111822", fg: "#34d399" },
+      { label: "500 €", sub: "", type: "cash", value: 500, bg: "#172230", fg: "#f8fafc" },
+      { label: "OHIVUORO", sub: "PASS", type: "lose_turn", value: 0, bg: "#334155", fg: "#e2e8f0" },
+      { label: "300 €", sub: "", type: "cash", value: 300, bg: "#111822", fg: "#34d399" },
+      { label: "1000 €", sub: "", type: "cash", value: 1000, bg: "#047857", fg: "#ffffff" },
+      { label: "200 €", sub: "", type: "cash", value: 200, bg: "#111822", fg: "#34d399" },
+      { label: "INTEL", sub: "+300 €", type: "intel", value: 300, bg: "#0369a1", fg: "#e0f2fe" },
+      { label: "350 €", sub: "", type: "cash", value: 350, bg: "#172230", fg: "#f8fafc" },
+      { label: "ROSVO", sub: "0 €", type: "bankrupt", value: 0, bg: "#991b1b", fg: "#fecaca" },
+      { label: "750 €", sub: "", type: "cash", value: 750, bg: "#111822", fg: "#34d399" },
+      { label: "150 €", sub: "", type: "cash", value: 150, bg: "#172230", fg: "#f8fafc" },
+      { label: "500 €", sub: "", type: "cash", value: 500, bg: "#059669", fg: "#ffffff" },
+      { label: "250 €", sub: "", type: "cash", value: 250, bg: "#111822", fg: "#34d399" },
+      { label: "OHIVUORO", sub: "PASS", type: "lose_turn", value: 0, bg: "#334155", fg: "#e2e8f0" },
+      { label: "400 €", sub: "", type: "cash", value: 400, bg: "#172230", fg: "#f8fafc" },
+      { label: "200 €", sub: "", type: "cash", value: 200, bg: "#111822", fg: "#34d399" },
+      { label: "300 €", sub: "", type: "cash", value: 300, bg: "#172230", fg: "#f8fafc" }
+    ];
+
+    // Re-render word board on viewport change so narrow mobile screens wrap long hyphenated words cleanly
+    window.addEventListener('resize', () => {
+      if (appState && appState.status === 'PLAYING' && appState.currentPhrase) {
+        renderWordBoard();
+      }
+    });
+
+    /* =========================================================================
+       3. WEB AUDIO API SOUND SYNTHESIZER
+       ========================================================================= */
+    class BunkerAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      tick(vel = 1) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(360 + Math.min(340, vel * 200), t);
+        o.frequency.exponentialRampToValueAtTime(95, t + 0.03);
+        g.gain.setValueAtTime(0.13, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.034);
+      }
+      chime(step = 0) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(notes[step % notes.length], t);
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.26);
+      }
+      buzz() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(140, t);
+        o.frequency.linearRampToValueAtTime(90, t + 0.3);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.33);
+      }
+      bankrupt() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(410, t);
+        o.frequency.exponentialRampToValueAtTime(52, t + 0.85);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.9);
+      }
+      fanfare() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, t + i * 0.08);
+          g.gain.setValueAtTime(0.15, t + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.6);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.62);
+        });
+      }
+    }
+    const audio = new BunkerAudio();
+
+    /* =========================================================================
+       4. STATE & ROOM DATA STRUCTURE
+       ========================================================================= */
+    let localSetup = {
+      count: 4,
+      names: ['MONARCH', 'OPERAATTORI 2', 'OPERAATTORI 3', 'OPERAATTORI 4', 'OPERAATTORI 5']
+    };
+
+    let appState = {
+      mode: 'online', // 'online' | 'local'
+      roomCode: null,
+      myUid: null,
+      isHost: false,
+      roundNumber: 1,
+      selectedCategory: 'KAIKKI',
+      usedPuzzleIndices: [],
+      // Synchronized P2P room fields:
+      status: 'LOBBY', // 'LOBBY' | 'PLAYING'
+      maxPlayers: 4,
+      players: [], // { id, name, roundScore, totalScore, isHost }
+      currentTurnIndex: 0,
+      phase: 'SPIN_OR_SOLVE', // 'LOBBY' | 'SPIN_OR_SOLVE' | 'GUESS_CONSONANT' | 'ROUND_OVER'
+      buyVowelActive: false,
+      currentCategory: '',
+      currentPhrase: '',
+      currentDebrief: '',
+      revealedLetters: [],
+      usedLetters: [],
+      lastSpinResult: null, // { label, type, value, targetIndex }
+      spinNonce: 0,
+      eventLog: 'Bunkkeri valmiina.',
+      lastReaction: null // { sender, text, nonce }
+    };
+
+    let wheelPhysics = {
+      animating: false,
+      angle: 0,
+      targetAngle: 0,
+      startAngle: 0,
+      startTime: 0,
+      duration: 3800,
+      lastPeg: -1,
+      clapper: 0,
+      onComplete: null
+    };
+
+    const P2P_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
+
+    let p2p = {
+      peer: null,
+      hostConn: null,
+      guestConns: new Map(), // peerId -> DataConnection
+      heartbeatTimer: null,
+      reconnectTimer: null,
+      lastHostRoomId: null,
+      lastJoinName: ''
+    };
+
+    let lastHandledSpinNonce = 0;
+    let lastHandledReactionNonce = 0;
+
+    function setTelemetryStatus(state, text) {
+      const dot = document.getElementById('connStatusDot');
+      const headerTxt = document.getElementById('headerTelemetryText');
+      const alertBox = document.getElementById('onlineConnAlert');
+      const alertTxt = document.getElementById('onlineConnAlertText');
+      const alertSpin = document.getElementById('onlineConnSpinner');
+
+      if (state === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        headerTxt.textContent = text;
+        headerTxt.className = 'truncate text-emerald-300 font-bold';
+        alertBox.className = 'p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/50 font-mono text-xs text-emerald-300 flex items-center justify-between gap-2';
+        alertTxt.textContent = text;
+        alertSpin.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+      } else if (state === 'connecting') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        headerTxt.textContent = text;
+        headerTxt.className = 'truncate text-amber-300 font-bold';
+        alertBox.className = 'p-3 rounded-xl bg-amber-500/15 border border-amber-500/45 font-mono text-xs text-amber-200 flex items-center justify-between gap-2';
+        alertTxt.textContent = text;
+        alertSpin.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 shrink-0';
+        headerTxt.textContent = text;
+        headerTxt.className = 'truncate text-red-300 font-bold';
+        alertBox.className = 'p-3 rounded-xl bg-red-500/15 border border-red-500/45 font-mono text-xs text-red-300 flex items-center justify-between gap-2';
+        alertTxt.textContent = text;
+        alertSpin.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+      }
+    }
+
+    /* =========================================================================
+       5. INITIALIZATION & LOBBY CONTROLS
+       ========================================================================= */
+    function initApp() {
+      document.getElementById('lobbyPuzzleCount').textContent = `${PUZZLES.length} LAUSETTA`;
+      const cats = ['KAIKKI', ...new Set(PUZZLES.map(p => p.category))];
+      ['createCategorySelect', 'localCategorySelect'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        sel.innerHTML = '';
+        cats.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c === 'KAIKKI' ? `KAIKKI (${PUZZLES.length})` : c;
+          sel.appendChild(opt);
+        });
+      });
+
+      // Prefill room code if shared via URL hash or query (?room=XXXXX)
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const hashCode = (window.location.hash || '').replace('#', '').trim().toUpperCase();
+        const preCode = (urlParams.get('room') || hashCode || '').trim().toUpperCase();
+        if (preCode && preCode.length === 5) {
+          document.getElementById('joinCodeInput').value = preCode;
+        }
+      } catch (e) {}
+
+      if (typeof Peer === 'undefined') {
+        setTelemetryStatus('error', 'PeerJS-kirjasto ei latautunut — tarkista verkkoyhteys tai käytä Discord-striimiä.');
+      } else {
+        setTelemetryStatus('online', '🟢 ONLINE P2P VALMIS // Luo huone tai liity 5-merkkisellä koodilla');
+      }
+
+      renderLocalInputs();
+      initWheelCanvas();
+    }
+
+    function switchLobbyMode(mode) {
+      const tabOn = document.getElementById('modeTabOnline');
+      const tabLoc = document.getElementById('modeTabLocal');
+      const secOn = document.getElementById('onlineLobbySection');
+      const secLoc = document.getElementById('localLobbySection');
+
+      if (mode === 'online') {
+        tabOn.className = 'text-left p-4 rounded-xl border-2 border-amber-500 bg-amber-500/10 transition';
+        tabLoc.className = 'text-left p-4 rounded-xl border-2 border-slate-800 bg-slatedeep hover:border-emerald-500/45 transition';
+        secOn.classList.remove('hidden');
+        secLoc.classList.add('hidden');
+      } else {
+        tabLoc.className = 'text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 transition';
+        tabOn.className = 'text-left p-4 rounded-xl border-2 border-slate-800 bg-slatedeep hover:border-amber-500/45 transition';
+        secLoc.classList.remove('hidden');
+        secOn.classList.add('hidden');
+      }
+    }
+
+    function setLocalCount(n) {
+      localSetup.count = n;
+      document.querySelectorAll('.lcount-btn').forEach(btn => {
+        const val = parseInt(btn.dataset.lcount, 10);
+        btn.className = val === n
+          ? 'lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300'
+          : 'lcount-btn py-2.5 rounded-lg font-mono text-xs font-extrabold border border-slate-700 bg-slatepanel text-slate-300';
+      });
+      renderLocalInputs();
+    }
+
+    function renderLocalInputs() {
+      const grid = document.getElementById('localNamesGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < localSetup.count; i++) {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <label class="block font-mono text-[10px] text-emerald-400/80 mb-1">OP-0${i + 1}</label>
+          <input type="text" maxlength="16" value="${localSetup.names[i]}"
+            oninput="localSetup.names[${i}] = this.value.toUpperCase() || 'OPERAATTORI ${i + 1}'"
+            class="w-full px-3 py-2 rounded-lg bg-slatepanel border border-slate-700 focus:border-emerald-400 focus:outline-none font-mono text-xs font-bold text-white uppercase" />
+        `;
+        grid.appendChild(div);
+      }
+    }
+
+    /* =========================================================================
+       6. PUZZLE SELECTION & NON-SPLITTING 4x14 WORD BOARD
+       ========================================================================= */
+    function pickPuzzle(categoryFilter, usedList) {
+      let pool = PUZZLES.map((p, i) => ({ ...p, index: i }));
+      if (categoryFilter && categoryFilter !== 'KAIKKI') {
+        pool = pool.filter(p => p.category === categoryFilter);
+      }
+      let available = pool.filter(p => !usedList.includes(p.index));
+      if (available.length === 0) {
+        usedList.length = 0;
+        available = pool;
+      }
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      usedList.push(chosen.index);
+      return chosen;
+    }
+
+    function getBoardColumnCount() {
+      const vw = window.innerWidth || 1024;
+      // On narrow mobile screens (< 640px) use 12 columns and wrap long hyphenated words cleanly;
+      // on wider viewports use 14 columns (or up to 16 if an unhyphenated single token exceeds 14 chars).
+      return vw < 640 ? 12 : 14;
+    }
+
+    function splitLongTokenByHyphenOrWidth(token, maxCols) {
+      if (token.length <= maxCols) return [token];
+      // Prefer splitting cleanly right after a hyphen (e.g. "KONTEKSTI-IKKUNA" -> ["KONTEKSTI-", "IKKUNA"])
+      if (token.includes('-')) {
+        const parts = token.split('-');
+        const out = [];
+        let cur = '';
+        for (let i = 0; i < parts.length; i++) {
+          const piece = i < parts.length - 1 ? parts[i] + '-' : parts[i];
+          if (!piece) continue;
+          if (!cur) {
+            if (piece.length <= maxCols) {
+              cur = piece;
+            } else {
+              for (let k = 0; k < piece.length; k += maxCols) {
+                out.push(piece.slice(k, k + maxCols));
+              }
+            }
+          } else if (cur.length + piece.length <= maxCols) {
+            cur += piece;
+          } else {
+            out.push(cur);
+            if (piece.length <= maxCols) {
+              cur = piece;
+            } else {
+              for (let k = 0; k < piece.length; k += maxCols) {
+                out.push(piece.slice(k, k + maxCols));
+              }
+              cur = '';
+            }
+          }
+        }
+        if (cur) out.push(cur);
+        return out;
+      }
+      // Fallback chunking for unhyphenated ultra-long words so zero characters are ever dropped
+      const chunks = [];
+      for (let k = 0; k < token.length; k += maxCols) {
+        chunks.push(token.slice(k, k + maxCols));
+      }
+      return chunks;
+    }
+
+    function buildWordBoardLayout(phrase, revealedLetters) {
+      const clean = phrase.toUpperCase().replace(ALLOWED_BOARD_REGEX, '').replace(/\s+/g, ' ').trim();
+      const rawWords = clean.split(' ').filter(Boolean);
+      const COLS = getBoardColumnCount();
+      const isNarrow = COLS <= 12;
+
+      // Expand words into display tokens: on narrow mobile screens split >12 char hyphenated words at '-'
+      const tokens = [];
+      for (const w of rawWords) {
+        if (w.length > COLS || (isNarrow && w.length > 12 && w.includes('-'))) {
+          tokens.push(...splitLongTokenByHyphenOrWidth(w, COLS));
+        } else {
+          tokens.push(w);
+        }
+      }
+
+      const lines = [];
+      let line = '';
+      for (const tok of tokens) {
+        if (!line) {
+          line = tok;
+        } else if (line.length + 1 + tok.length <= COLS) {
+          line += ' ' + tok;
+        } else {
+          lines.push(line);
+          line = tok;
+        }
+      }
+      if (line) lines.push(line);
+
+      const ROWS = Math.max(4, lines.length);
+      const startRow = Math.floor((ROWS - lines.length) / 2);
+
+      const cells = Array.from({ length: ROWS * COLS }, () => ({
+        char: '',
+        active: false,
+        revealed: false,
+        isPunct: false
+      }));
+
+      lines.forEach((ln, rIdx) => {
+        const r = startRow + rIdx;
+        const startCol = Math.floor((COLS - ln.length) / 2);
+        for (let c = 0; c < ln.length; c++) {
+          const ch = ln[c];
+          if (ch !== ' ') {
+            const isPunct = PUNCTUATION_CHARS.includes(ch);
+            cells[r * COLS + (startCol + c)] = {
+              char: ch,
+              active: true,
+              isPunct,
+              revealed: isPunct || revealedLetters.includes(ch)
+            };
+          }
+        }
+      });
+
+      return { cells, cols: COLS, rows: ROWS };
+    }
+
+    /* =========================================================================
+       7. PEERJS WEBRTC P2P HOST & GUEST ENGINE (NO EXTERNAL CREDENTIALS)
+       ========================================================================= */
+    function createCode5() {
+      const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return out;
+    }
+
+    function teardownP2P() {
+      if (p2p.heartbeatTimer) {
+        clearInterval(p2p.heartbeatTimer);
+        p2p.heartbeatTimer = null;
+      }
+      if (p2p.reconnectTimer) {
+        clearTimeout(p2p.reconnectTimer);
+        p2p.reconnectTimer = null;
+      }
+      p2p.guestConns.forEach(conn => {
+        try { conn.close(); } catch (e) {}
+      });
+      p2p.guestConns.clear();
+      if (p2p.hostConn) {
+        try { p2p.hostConn.close(); } catch (e) {}
+        p2p.hostConn = null;
+      }
+      if (p2p.peer) {
+        try { p2p.peer.destroy(); } catch (e) {}
+        p2p.peer = null;
+      }
+    }
+
+    function startP2PHeartbeat() {
+      if (p2p.heartbeatTimer) clearInterval(p2p.heartbeatTimer);
+      p2p.heartbeatTimer = setInterval(() => {
+        if (appState.mode !== 'online') return;
+        if (appState.isHost) {
+          p2p.guestConns.forEach((conn) => {
+            if (conn && conn.open) {
+              try { conn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
+            }
+          });
+        } else if (p2p.hostConn && p2p.hostConn.open) {
+          try { p2p.hostConn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
+        }
+      }, 6000);
+    }
+
+    function getSerializableRoomState() {
+      return {
+        roomCode: appState.roomCode,
+        roundNumber: appState.roundNumber,
+        selectedCategory: appState.selectedCategory,
+        status: appState.status,
+        maxPlayers: appState.maxPlayers,
+        players: appState.players,
+        currentTurnIndex: appState.currentTurnIndex,
+        phase: appState.phase,
+        buyVowelActive: appState.buyVowelActive,
+        currentCategory: appState.currentCategory,
+        currentPhrase: appState.currentPhrase,
+        currentDebrief: appState.currentDebrief,
+        revealedLetters: appState.revealedLetters,
+        usedLetters: appState.usedLetters,
+        lastSpinResult: appState.lastSpinResult,
+        spinNonce: appState.spinNonce,
+        eventLog: appState.eventLog,
+        lastReaction: appState.lastReaction
+      };
+    }
+
+    function broadcastRoomStateToGuests() {
+      if (!appState.isHost || appState.mode !== 'online') return;
+      const payload = { type: 'STATE', state: getSerializableRoomState() };
+      p2p.guestConns.forEach((conn) => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+
+    function applyIncomingRoomState(state) {
+      Object.assign(appState, state);
+      appState.isHost = appState.players.some(p => p.id === appState.myUid && p.isHost);
+
+      if (state.lastReaction && state.lastReaction.nonce && state.lastReaction.nonce !== lastHandledReactionNonce) {
+        lastHandledReactionNonce = state.lastReaction.nonce;
+        showFloatingReaction(state.lastReaction.sender, state.lastReaction.text);
+      }
+
+      if (state.status === 'LOBBY') {
+        renderOnlineWaitingRoom(state);
+      } else if (state.status === 'PLAYING') {
+        if (document.getElementById('gameView').classList.contains('hidden')) {
+          enterGameArena();
+        }
+
+        if (state.spinNonce && state.spinNonce !== lastHandledSpinNonce && state.lastSpinResult) {
+          lastHandledSpinNonce = state.spinNonce;
+          animateWheelToIndex(state.lastSpinResult.targetIndex, () => {
+            if (appState.isHost) {
+              commitWedgeOutcomeAfterSpin(state.lastSpinResult);
+            }
+          });
+        }
+
+        if (state.phase === 'ROUND_OVER') {
+          showRoundOverModal();
+        } else {
+          document.getElementById('roundOverModal').classList.add('hidden');
+        }
+
+        renderGameUI();
+      }
+    }
+
+    function createOnlineRoom(retryCount = 0) {
+      if (typeof Peer === 'undefined') {
+        toast('PeerJS-kirjasto ei ole ladattuna.', 'red');
+        return;
+      }
+      teardownP2P();
+
+      const name = (document.getElementById('createHostName').value || 'MONARCH').trim().toUpperCase();
+      const maxPlayers = parseInt(document.getElementById('createMaxPlayers').value, 10) || 4;
+      const cat = document.getElementById('createCategorySelect').value || 'KAIKKI';
+      const code = createCode5();
+      const peerId = `noux-intel-wheel-${code}`;
+
+      document.getElementById('btnCreateRoom').disabled = true;
+      setTelemetryStatus('connecting', `Avataan P2P-huonetta ${code}...`);
+
+      const peer = new Peer(peerId, P2P_CONFIG);
+      p2p.peer = peer;
+
+      peer.on('open', (openedId) => {
+        document.getElementById('btnCreateRoom').disabled = false;
+        appState.mode = 'online';
+        appState.roomCode = code;
+        appState.myUid = openedId;
+        appState.isHost = true;
+        appState.roundNumber = 1;
+        appState.selectedCategory = cat;
+        appState.usedPuzzleIndices = [];
+        appState.status = 'LOBBY';
+        appState.maxPlayers = maxPlayers;
+        appState.players = [{
+          id: openedId,
+          name,
+          roundScore: 0,
+          totalScore: 0,
+          isHost: true
+        }];
+        appState.currentTurnIndex = 0;
+        appState.phase = 'LOBBY';
+        appState.buyVowelActive = false;
+        appState.revealedLetters = [];
+        appState.usedLetters = [];
+        appState.lastSpinResult = null;
+        appState.spinNonce = 0;
+        appState.eventLog = `${name} perusti huoneen ${code}.`;
+        appState.lastReaction = null;
+
+        setTelemetryStatus('online', `🟢 ONLINE P2P // HUONE ${code} VALMIS`);
+        startP2PHeartbeat();
+        renderOnlineWaitingRoom(getSerializableRoomState());
+        toast(`Huone ${code} avattu! Kopioi Discord-kutsu kavereille.`, 'emerald');
+      });
+
+      peer.on('connection', (conn) => {
+        conn.on('open', () => {
+          p2p.guestConns.set(conn.peer, conn);
+        });
+        conn.on('data', (msg) => {
+          handleHostReceivedPacket(conn, msg);
+        });
+        conn.on('close', () => {
+          p2p.guestConns.delete(conn.peer);
+          const leftPlayer = appState.players.find(p => p.id === conn.peer);
+          if (leftPlayer && appState.status === 'LOBBY') {
+            appState.players = appState.players.filter(p => p.id !== conn.peer);
+            appState.eventLog = `${leftPlayer.name} poistui aulasta.`;
+            renderOnlineWaitingRoom(getSerializableRoomState());
+            broadcastRoomStateToGuests();
+          } else if (leftPlayer) {
+            appState.eventLog = `${leftPlayer.name} yhteys katkesi (odottaa paluuta).`;
+            renderGameUI();
+            broadcastRoomStateToGuests();
+          }
+        });
+      });
+
+      peer.on('disconnected', () => {
+        if (p2p.peer && !p2p.peer.destroyed) {
+          setTelemetryStatus('connecting', `Palautetaan P2P-yhteyttä huoneeseen ${code}...`);
+          try { p2p.peer.reconnect(); } catch (e) {}
+        }
+      });
+
+      peer.on('error', (err) => {
+        document.getElementById('btnCreateRoom').disabled = false;
+        if (err.type === 'unavailable-id' && retryCount < 3) {
+          createOnlineRoom(retryCount + 1);
+          return;
+        }
+        setTelemetryStatus('error', `P2P-virhe (${err.type || 'yhteys'}): tarkista verkko ja yritä uudelleen.`);
+        toast(`Yhteysvirhe: ${err.type || 'P2P'}`, 'red');
+      });
+    }
+
+    function handleHostReceivedPacket(conn, msg) {
+      if (!appState.isHost || !msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'PING') {
+        try { conn.send({ type: 'PONG', ts: msg.ts }); } catch (e) {}
+        return;
+      }
+
+      if (msg.type === 'JOIN') {
+        const guestName = (msg.name || 'OPERAATTORI').trim().toUpperCase().slice(0, 16);
+        const existing = appState.players.find(p => p.id === conn.peer || p.name === guestName);
+
+        if (existing) {
+          existing.id = conn.peer;
+          p2p.guestConns.set(conn.peer, conn);
+          conn.send({ type: 'STATE', state: getSerializableRoomState() });
+          renderOnlineWaitingRoom(getSerializableRoomState());
+          broadcastRoomStateToGuests();
+          return;
+        }
+
+        if (appState.status !== 'LOBBY') {
+          conn.send({ type: 'ERROR', message: 'Peli on jo käynnissä tässä huoneessa!' });
+          return;
+        }
+        if (appState.players.length >= appState.maxPlayers) {
+          conn.send({ type: 'ERROR', message: 'Huone on jo täynnä!' });
+          return;
+        }
+
+        appState.players.push({
+          id: conn.peer,
+          name: guestName,
+          roundScore: 0,
+          totalScore: 0,
+          isHost: false
+        });
+        appState.eventLog = `${guestName} liittyi huoneeseen ${appState.roomCode}.`;
+        toast(`${guestName} liittyi huoneeseen!`, 'emerald');
+
+        renderOnlineWaitingRoom(getSerializableRoomState());
+        broadcastRoomStateToGuests();
+        return;
+      }
+
+      if (msg.type === 'REACTION') {
+        const sender = appState.players.find(p => p.id === conn.peer)?.name || msg.sender || 'OPERAATTORI';
+        const reactionObj = { sender, text: msg.text, nonce: Date.now() + Math.random() };
+        appState.lastReaction = reactionObj;
+        showFloatingReaction(reactionObj.sender, reactionObj.text);
+        broadcastRoomStateToGuests();
+        return;
+      }
+
+      // Authoritative turn validation for guest game actions
+      const activePlayer = appState.players[appState.currentTurnIndex];
+      if (!activePlayer || activePlayer.id !== conn.peer) return;
+
+      if (msg.type === 'SPIN') {
+        executeAuthoritativeSpin();
+      } else if (msg.type === 'GUESS_CONSONANT' || msg.type === 'BUY_VOWEL') {
+        executeAuthoritativeLetterTap(msg.letter);
+      } else if (msg.type === 'TOGGLE_VOWEL_MODE') {
+        executeAuthoritativeToggleVowel();
+      } else if (msg.type === 'SOLVE') {
+        executeAuthoritativeSolve(msg.guess);
+      }
+    }
+
+    function joinOnlineRoom(isReconnect = false) {
+      if (typeof Peer === 'undefined') {
+        toast('PeerJS-kirjasto ei ole ladattuna.', 'red');
+        return;
+      }
+
+      const name = isReconnect && p2p.lastJoinName
+        ? p2p.lastJoinName
+        : (document.getElementById('joinPlayerName').value || 'OPERAATTORI').trim().toUpperCase();
+      const code = (document.getElementById('joinCodeInput').value || appState.roomCode || '').trim().toUpperCase();
+
+      if (code.length !== 5) {
+        toast('Syötä 5-merkkinen huonekoodi!', 'red');
+        return;
+      }
+
+      teardownP2P();
+      p2p.lastJoinName = name;
+      const hostPeerId = `noux-intel-wheel-${code}`;
+      p2p.lastHostRoomId = hostPeerId;
+
+      document.getElementById('btnJoinRoom').disabled = true;
+      setTelemetryStatus('connecting', `Yhdistetään huoneeseen ${code}...`);
+
+      const peer = new Peer(undefined, P2P_CONFIG);
+      p2p.peer = peer;
+
+      peer.on('open', (myId) => {
+        appState.mode = 'online';
+        appState.roomCode = code;
+        appState.myUid = myId;
+        appState.isHost = false;
+
+        const conn = peer.connect(hostPeerId, { reliable: true });
+        p2p.hostConn = conn;
+
+        const connectTimeout = setTimeout(() => {
+          if (!conn.open) {
+            document.getElementById('btnJoinRoom').disabled = false;
+            setTelemetryStatus('error', `Huonetta ${code} ei tavoitettu — tarkista koodi ja isännän yhteys.`);
+            toast(`Huonetta ${code} ei löytynyt!`, 'red');
+          }
+        }, 9000);
+
+        conn.on('open', () => {
+          clearTimeout(connectTimeout);
+          document.getElementById('btnJoinRoom').disabled = false;
+          setTelemetryStatus('online', `🟢 ONLINE P2P // YHDISTETTY HUONEESEEN ${code}`);
+          startP2PHeartbeat();
+          conn.send({ type: 'JOIN', name });
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'PONG') return;
+          if (msg.type === 'ERROR') {
+            toast(msg.message || 'Liittyminen epäonnistui.', 'red');
+            leaveToLobby();
+            return;
+          }
+          if (msg.type === 'STATE' && msg.state) {
+            applyIncomingRoomState(msg.state);
+          }
+        });
+
+        conn.on('close', () => {
+          if (appState.mode === 'online' && appState.roomCode === code) {
+            setTelemetryStatus('connecting', `Yhteys huoneeseen ${code} katkesi — yhdistetään uudelleen...`);
+            p2p.reconnectTimer = setTimeout(() => {
+              if (appState.mode === 'online' && appState.roomCode === code) {
+                joinOnlineRoom(true);
+              }
+            }, 2500);
+          }
+        });
+      });
+
+      peer.on('error', (err) => {
+        document.getElementById('btnJoinRoom').disabled = false;
+        setTelemetryStatus('error', `Yhteysvirhe (${err.type || 'peer-unavailable'}): tarkista huonekoodi ${code}.`);
+        toast(`Huoneeseen ${code} ei saatu yhteyttä.`, 'red');
+      });
+    }
+
+    function sendPacketToHost(packet) {
+      if (p2p.hostConn && p2p.hostConn.open) {
+        p2p.hostConn.send(packet);
+      } else {
+        toast('Yhteys isäntään katkesi — odotetaan palautusta...', 'amber');
+      }
+    }
+
+    function renderOnlineWaitingRoom(data) {
+      document.getElementById('onlineCreateJoinGrid').classList.add('hidden');
+      document.getElementById('onlineWaitingRoom').classList.remove('hidden');
+      document.getElementById('waitingCodeText').textContent = data.roomCode || appState.roomCode;
+      document.getElementById('waitingCountText').textContent = `${data.players.length} / ${data.maxPlayers}`;
+
+      const roster = document.getElementById('waitingRosterGrid');
+      roster.innerHTML = '';
+      for (let i = 0; i < data.maxPlayers; i++) {
+        const p = data.players[i];
+        const card = document.createElement('div');
+        if (p) {
+          card.className = 'p-3 rounded-xl bg-slatepanel border border-emerald-500/45 flex flex-col justify-between';
+          card.innerHTML = `
+            <span class="font-mono text-[10px] font-bold ${p.isHost ? 'text-amber-400' : 'text-emerald-400'}">${p.isHost ? '★ ISÄNTÄ' : `OP-0${i + 1}`}</span>
+            <span class="font-mono text-xs sm:text-sm font-black text-white truncate mt-1">${p.name}</span>
+          `;
+        } else {
+          card.className = 'p-3 rounded-xl bg-obsidian/60 border border-dashed border-slate-800 flex items-center justify-center font-mono text-[11px] text-slate-600';
+          card.textContent = 'VAPAA PAIKKA';
+        }
+        roster.appendChild(card);
+      }
+
+      const btnStart = document.getElementById('btnStartOnlineGame');
+      const guestMsg = document.getElementById('waitingGuestMsg');
+      if (appState.isHost) {
+        btnStart.classList.remove('hidden');
+        btnStart.disabled = data.players.length < 2;
+        btnStart.textContent = data.players.length < 2
+          ? 'ODOTETAAN VÄH. 2 PELAAJAA...'
+          : `ALOITA PELI (${data.players.length} PELAAJAA) →`;
+        guestMsg.classList.add('hidden');
+      } else {
+        btnStart.classList.add('hidden');
+        guestMsg.classList.remove('hidden');
+      }
+    }
+
+    function hostStartOnlineGame() {
+      if (!appState.isHost || !appState.roomCode) return;
+      if (appState.players.length < 2) {
+        toast('Tarvitaan vähintään 2 pelaajaa huoneeseen!', 'amber');
+        return;
+      }
+      const used = [];
+      const puz = pickPuzzle(appState.selectedCategory, used);
+
+      pushRoomUpdate({
+        status: 'PLAYING',
+        roundNumber: 1,
+        usedPuzzleIndices: used,
+        currentTurnIndex: 0,
+        phase: 'SPIN_OR_SOLVE',
+        buyVowelActive: false,
+        currentCategory: puz.category,
+        currentPhrase: puz.phrase.toUpperCase(),
+        currentDebrief: puz.debrief,
+        revealedLetters: [],
+        usedLetters: [],
+        lastSpinResult: null,
+        spinNonce: 0,
+        eventLog: `Kierros 1 käynnistyi! Vuorossa ${appState.players[0].name}.`
+      });
+    }
+
+    function pushRoomUpdate(patch) {
+      Object.assign(appState, patch);
+      if (appState.status === 'PLAYING' && document.getElementById('gameView').classList.contains('hidden')) {
+        enterGameArena();
+      }
+      if (appState.phase === 'ROUND_OVER') {
+        showRoundOverModal();
+      } else {
+        document.getElementById('roundOverModal').classList.add('hidden');
+      }
+      renderGameUI();
+
+      if (appState.mode === 'online' && appState.isHost) {
+        broadcastRoomStateToGuests();
+      }
+    }
+
+    async function hostStartOnlineGame() {
+      if (!appState.isHost || !appState.roomCode) return;
+      const used = [];
+      const puz = pickPuzzle(appState.selectedCategory, used);
+
+      await pushRoomUpdate({
+        status: 'PLAYING',
+        roundNumber: 1,
+        usedPuzzleIndices: used,
+        currentTurnIndex: 0,
+        phase: 'SPIN_OR_SOLVE',
+        buyVowelActive: false,
+        currentCategory: puz.category,
+        currentPhrase: puz.phrase.toUpperCase(),
+        currentDebrief: puz.debrief,
+        revealedLetters: [],
+        usedLetters: [],
+        lastSpinResult: null,
+        spinNonce: 0,
+        eventLog: `Kierros 1 käynnistyi! Vuorossa ${appState.players[0].name}.`
+      });
+    }
+
+    async function pushRoomUpdate(patch) {
+      if (appState.mode === 'local') {
+        Object.assign(appState, patch);
+        if (appState.phase === 'ROUND_OVER') showRoundOverModal();
+        else document.getElementById('roundOverModal').classList.add('hidden');
+        renderGameUI();
+        return;
+      }
+      if (!appState.roomCode || !window.CloudSync || !window.CloudSync.connected) return;
+      const roomRef = window.CloudSync.doc(window.CloudSync.db, 'artifacts', window.CloudSync.appId, 'public', 'data', 'bunker_wheel_rooms', appState.roomCode);
+      await window.CloudSync.updateDoc(roomRef, patch);
+    }
+
+    /* =========================================================================
+       8. LOCAL / SHARED SCREEN START
+       ========================================================================= */
+    function startLocalMatch() {
+      audio.unlock();
+      const players = [];
+      for (let i = 0; i < localSetup.count; i++) {
+        players.push({
+          id: `local_${i}`,
+          name: (localSetup.names[i] || `OPERAATTORI ${i + 1}`).trim().toUpperCase(),
+          roundScore: 0,
+          totalScore: 0,
+          isHost: i === 0
+        });
+      }
+
+      const cat = document.getElementById('localCategorySelect').value || 'KAIKKI';
+      const used = [];
+      const puz = pickPuzzle(cat, used);
+
+      Object.assign(appState, {
+        mode: 'local',
+        roomCode: null,
+        myUid: 'local_0',
+        isHost: true,
+        roundNumber: 1,
+        selectedCategory: cat,
+        usedPuzzleIndices: used,
+        status: 'PLAYING',
+        maxPlayers: localSetup.count,
+        players,
+        currentTurnIndex: 0,
+        phase: 'SPIN_OR_SOLVE',
+        buyVowelActive: false,
+        currentCategory: puz.category,
+        currentPhrase: puz.phrase.toUpperCase(),
+        currentDebrief: puz.debrief,
+        revealedLetters: [],
+        usedLetters: [],
+        lastSpinResult: null,
+        spinNonce: 0,
+        eventLog: `Paikallinen peli alkoi! Vuorossa ${players[0].name}.`
+      });
+
+      enterGameArena();
+      renderGameUI();
+    }
+
+    function enterGameArena() {
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('gameView').classList.remove('hidden');
+      document.getElementById('headerRoundBadge').classList.remove('hidden');
+      document.getElementById('headerRoundBadge').classList.add('flex');
+      document.getElementById('btnHeaderLeave').classList.remove('hidden');
+
+      if (appState.isHost) {
+        document.getElementById('btnHeaderCustomPuzzle').classList.remove('hidden');
+      } else {
+        document.getElementById('btnHeaderCustomPuzzle').classList.add('hidden');
+      }
+
+      if (appState.mode === 'online' && appState.roomCode) {
+        document.getElementById('inGameRoomControls').classList.remove('hidden');
+        document.getElementById('inGameRoomControls').classList.add('flex');
+        document.getElementById('headerRoomCode').textContent = appState.roomCode;
+      } else {
+        document.getElementById('inGameRoomControls').classList.add('hidden');
+      }
+
+      resizeWheelCanvas();
+    }
+
+    /* =========================================================================
+       9. 24-WEDGE WHEEL CANVAS & SYNCHRONIZED SPIN ANIMATION
+       ========================================================================= */
+    function initWheelCanvas() {
+      window.addEventListener('resize', resizeWheelCanvas);
+      requestAnimationFrame(wheelRenderLoop);
+    }
+
+    function resizeWheelCanvas() {
+      const box = document.getElementById('wheelBox');
+      const canvas = document.getElementById('wheelCanvas');
+      if (!box || !canvas) return;
+      const size = Math.max(230, Math.min(box.clientWidth, box.clientHeight || 360));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      drawWheel();
+    }
+
+    function requestSpin() {
+      if (!canActNow()) return;
+      if (appState.phase !== 'SPIN_OR_SOLVE' || wheelPhysics.animating) return;
+      audio.unlock();
+
+      if (appState.mode === 'online' && !appState.isHost) {
+        sendPacketToHost({ type: 'SPIN' });
+        return;
+      }
+      executeAuthoritativeSpin();
+    }
+
+    function executeAuthoritativeSpin() {
+      if (appState.phase !== 'SPIN_OR_SOLVE' || wheelPhysics.animating) return;
+      const targetIndex = Math.floor(Math.random() * WEDGES.length);
+      const wedge = WEDGES[targetIndex];
+      const nextNonce = (appState.spinNonce || 0) + 1;
+      const activePlayer = appState.players[appState.currentTurnIndex];
+
+      const spinPayload = {
+        label: wedge.sub ? `${wedge.label} (${wedge.sub})` : wedge.label,
+        type: wedge.type,
+        value: wedge.value,
+        targetIndex
+      };
+
+      lastHandledSpinNonce = nextNonce;
+      pushRoomUpdate({
+        lastSpinResult: spinPayload,
+        spinNonce: nextNonce,
+        buyVowelActive: false,
+        eventLog: `${activePlayer.name} pyöräyttää pyörää...`
+      });
+
+      animateWheelToIndex(targetIndex, () => {
+        commitWedgeOutcomeAfterSpin(spinPayload);
+      });
+    }
+
+    async function handleLetterTap(letter) {
+      if (!canActNow()) return;
+      if (appState.usedLetters.includes(letter)) return;
+
+      const isVowel = VOWELS.includes(letter);
+      const players = JSON.parse(JSON.stringify(appState.players));
+      const idx = appState.currentTurnIndex;
+      const active = players[idx];
+      const usedLetters = [...appState.usedLetters, letter];
+      const revealedLetters = [...appState.revealedLetters];
+
+      // Count occurrences in phrase
+      const phraseChars = appState.currentPhrase.split('');
+      const hitCount = phraseChars.filter(ch => ch === letter).length;
+
+      if (!isVowel && appState.phase === 'GUESS_CONSONANT') {
+        if (hitCount > 0) {
+          revealedLetters.push(letter);
+          const spin = appState.lastSpinResult;
+          if (spin && spin.type === 'double') {
+            active.roundScore = (active.roundScore * 2) + (hitCount * 200);
+          } else {
+            active.roundScore += hitCount * (spin ? spin.value : 200);
+          }
+          audio.chime(hitCount);
+          toast(`🎯 OSUMA! ${hitCount} × "${letter}"! Kierrospotti: ${active.roundScore} €`, 'emerald');
+          await pushRoomUpdate({
+            players,
+            usedLetters,
+            revealedLetters,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `OSUMA: ${active.name} löysi ${hitCount} × "${letter}" (${active.roundScore} €).`
+          });
+        } else {
+          audio.buzz();
+          const nextIdx = (idx + 1) % players.length;
+          toast(`Ei kirjainta "${letter}"! Vuoro siirtyy.`, 'red');
+          await pushRoomUpdate({
+            usedLetters,
+            currentTurnIndex: nextIdx,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `HUTI: "${letter}" puuttuu -> vuoro: ${players[nextIdx].name}.`
+          });
+        }
+      } else if (isVowel && appState.phase === 'SPIN_OR_SOLVE' && appState.buyVowelActive) {
+        if (active.roundScore < VOWEL_PRICE) {
+          toast(`Vokaali maksaa ${VOWEL_PRICE} €!`, 'red');
+          return;
+        }
+        active.roundScore -= VOWEL_PRICE;
+
+        if (hitCount > 0) {
+          revealedLetters.push(letter);
+          audio.chime(hitCount);
+          toast(`Vokaali "${letter}" löytyi (${hitCount} kpl)!`, 'emerald');
+          await pushRoomUpdate({
+            players,
+            usedLetters,
+            revealedLetters,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `${active.name} osti vokaalin "${letter}" (${hitCount} osumaa).`
+          });
+        } else {
+          audio.buzz();
+          const nextIdx = (idx + 1) % players.length;
+          toast(`Vokaalia "${letter}" ei löytynyt (-250 €).`, 'red');
+          await pushRoomUpdate({
+            players,
+            usedLetters,
+            currentTurnIndex: nextIdx,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `${active.name} osti "${letter}" — ei osumaa -> vuoro: ${players[nextIdx].name}.`
+          });
+        }
+      }
+    }
+
+    async function toggleBuyVowelMode() {
+      if (!canActNow() || appState.phase !== 'SPIN_OR_SOLVE') return;
+      const active = appState.players[appState.currentTurnIndex];
+
+      if (!appState.buyVowelActive) {
+        if (active.roundScore < VOWEL_PRICE) {
+          toast(`Tarvitset vähintään ${VOWEL_PRICE} € vokaalin ostoon!`, 'amber');
+          return;
+        }
+        if (areAllVowelsFound()) {
+          toast('Kaikki vokaalit on jo paljastettu!', 'amber');
+          return;
+        }
+        await pushRoomUpdate({ buyVowelActive: true });
+      } else {
+        await pushRoomUpdate({ buyVowelActive: false });
+      }
+    }
+
+    function openSolveModal() {
+      if (!canActNow() || appState.phase !== 'SPIN_OR_SOLVE') return;
+      const inp = document.getElementById('solveGuessInput');
+      inp.value = '';
+      document.getElementById('solveModal').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeSolveModal() {
+      document.getElementById('solveModal').classList.add('hidden');
+    }
+
+    function normalizeForSolve(str) {
+      // Strip whitespace and hyphens/punctuation so both "TEKOÄLYN KONTEKSTI-IKKUNA" and "TEKOÄLYN KONTEKSTIIKKUNA" match
+      return str.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, '').trim();
+    }
+
+    async function submitSolveGuess() {
+      const raw = document.getElementById('solveGuessInput').value;
+      closeSolveModal();
+      if (!raw.trim() || !canActNow()) return;
+
+      const guessNorm = normalizeForSolve(raw);
+      const targetNorm = normalizeForSolve(appState.currentPhrase);
+      const players = JSON.parse(JSON.stringify(appState.players));
+      const idx = appState.currentTurnIndex;
+      const active = players[idx];
+
+      if (guessNorm === targetNorm) {
+        audio.fanfare();
+        const winBonus = Math.max(500, active.roundScore);
+        active.totalScore += winBonus;
+        players.forEach(p => { p.roundScore = 0; });
+
+        const allChars = [...new Set(appState.currentPhrase.toUpperCase().split('').filter(c => GUESSABLE_REGEX.test(c)))];
+        await pushRoomUpdate({
+          players,
+          revealedLetters: allChars,
+          phase: 'ROUND_OVER',
+          buyVowelActive: false,
+          lastSpinResult: { label: `VOITTO +${winBonus} €`, type: 'win', value: winBonus, targetIndex: 0 },
+          eventLog: `🏆 ${active.name} RATKAISI TEHTÄVÄN (+${winBonus} €)!`
+        });
+      } else {
+        audio.buzz();
+        const nextIdx = (idx + 1) % players.length;
+        toast(`Väärä ratkaisu: "${raw.toUpperCase()}"!`, 'red');
+        await pushRoomUpdate({
+          currentTurnIndex: nextIdx,
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `Väärä arvaus (${active.name}) -> vuoro: ${players[nextIdx].name}.`
+        });
+      }
+    }
+
+    function showRoundOverModal() {
+      const winner = appState.players[appState.currentTurnIndex] || appState.players[0];
+      const bonus = appState.lastSpinResult && appState.lastSpinResult.type === 'win' ? appState.lastSpinResult.value : 500;
+
+      document.getElementById('roundWinnerHeading').textContent = `${winner.name} RATKAISI TEHTÄVÄN!`;
+      document.getElementById('solvedCategoryBadge').textContent = `KATEGORIA: ${appState.currentCategory}`;
+      document.getElementById('solvedPhraseText').textContent = appState.currentPhrase;
+      document.getElementById('solvedDebriefBody').textContent = appState.currentDebrief || 'Taktinen kohde purettu.';
+      document.getElementById('solvedWinAmount').textContent = `+${bonus} €`;
+
+      const nextBtn = document.getElementById('btnNextRoundTrigger');
+      if (appState.mode === 'online' && !appState.isHost) {
+        nextBtn.textContent = 'ODOTETAAN ISÄNTÄÄ...';
+        nextBtn.disabled = true;
+      } else {
+        nextBtn.textContent = 'SEURAAVA KIERROS →';
+        nextBtn.disabled = false;
+      }
+
+      document.getElementById('roundOverModal').classList.remove('hidden');
+    }
+
+    async function startNextRound() {
+      if (appState.mode === 'online' && !appState.isHost) return;
+      const nextRound = (appState.roundNumber || 1) + 1;
+      const used = [...(appState.usedPuzzleIndices || [])];
+      const puz = pickPuzzle(appState.selectedCategory, used);
+      const nextStarter = (nextRound - 1) % appState.players.length;
+      const players = JSON.parse(JSON.stringify(appState.players));
+      players.forEach(p => { p.roundScore = 0; });
+
+      await pushRoomUpdate({
+        roundNumber: nextRound,
+        usedPuzzleIndices: used,
+        players,
+        currentTurnIndex: nextStarter,
+        phase: 'SPIN_OR_SOLVE',
+        buyVowelActive: false,
+        currentCategory: puz.category,
+        currentPhrase: puz.phrase.toUpperCase(),
+        currentDebrief: puz.debrief,
+        revealedLetters: [],
+        usedLetters: [],
+        lastSpinResult: null,
+        eventLog: `Kierros ${nextRound} alkoi! Vuorossa ${players[nextStarter].name}.`
+      });
+    }
+
+    /* =========================================================================
+       10. GAMEPLAY RESOLUTION (WEDGES, LETTERS, VOWELS, SOLVING)
+       ========================================================================= */
+    function commitWedgeOutcomeAfterSpin(spinResult) {
+      if (appState.mode === 'online' && !appState.isHost) return;
+      const players = JSON.parse(JSON.stringify(appState.players));
+      const idx = appState.currentTurnIndex;
+      const active = players[idx];
+
+      if (spinResult.type === 'bankrupt') {
+        audio.bankrupt();
+        active.roundScore = 0;
+        const nextIdx = (idx + 1) % players.length;
+        toast(`💀 ROSVO! ${active.name} menetti kierrospottinsa!`, 'red');
+        pushRoomUpdate({
+          players,
+          currentTurnIndex: nextIdx,
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `ROSVO! ${active.name} nollautui -> vuoro: ${players[nextIdx].name}.`
+        });
+        return;
+      }
+
+      if (spinResult.type === 'lose_turn') {
+        audio.buzz();
+        const nextIdx = (idx + 1) % players.length;
+        toast(`OHIVUORO! Vuoro siirtyy pelaajalle ${players[nextIdx].name}.`, 'amber');
+        pushRoomUpdate({
+          currentTurnIndex: nextIdx,
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `OHIVUORO! Vuoro siirtyi: ${players[nextIdx].name}.`
+        });
+        return;
+      }
+
+      if (spinResult.type === 'intel') {
+        active.roundScore += 300;
+        const { cells } = buildWordBoardLayout(appState.currentPhrase, appState.revealedLetters);
+        const hidden = cells.filter(c => c.active && !c.isPunct && !c.revealed);
+        const revealedLetters = [...appState.revealedLetters];
+        const usedLetters = [...appState.usedLetters];
+        let bonusChar = '';
+
+        if (hidden.length > 0) {
+          bonusChar = hidden[Math.floor(Math.random() * hidden.length)].char;
+          if (!revealedLetters.includes(bonusChar)) revealedLetters.push(bonusChar);
+          if (!usedLetters.includes(bonusChar)) usedLetters.push(bonusChar);
+        }
+
+        audio.chime(2);
+        toast(`SALAINEN INTEL: +300 € ${bonusChar ? `& "${bonusChar}" paljastettu!` : ''}`, 'emerald');
+        pushRoomUpdate({
+          players,
+          revealedLetters,
+          usedLetters,
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `SALAINEN INTEL: ${active.name} sai +300 € ${bonusChar ? `ja kirjaimen "${bonusChar}"` : ''}.`
+        });
+        return;
+      }
+
+      if (areAllConsonantsFound()) {
+        toast('Kaikki konsonantit on jo paljastettu! Osta vokaali tai arvaa ratkaisu.', 'amber');
+        pushRoomUpdate({
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `${active.name}: Ei konsonantteja jäljellä — osta vokaali tai arvaa!`
+        });
+        return;
+      }
+
+      pushRoomUpdate({
+        phase: 'GUESS_CONSONANT',
+        buyVowelActive: false,
+        eventLog: `${active.name} osui sektoriin ${spinResult.label} — valitse konsonantti!`
+      });
+    }
+
+    function handleLetterTap(letter) {
+      if (!canActNow()) return;
+      if (appState.usedLetters.includes(letter)) return;
+      audio.unlock();
+
+      if (appState.mode === 'online' && !appState.isHost) {
+        const packetType = VOWELS.includes(letter) ? 'BUY_VOWEL' : 'GUESS_CONSONANT';
+        sendPacketToHost({ type: packetType, letter });
+        return;
+      }
+      executeAuthoritativeLetterTap(letter);
+    }
+
+    function executeAuthoritativeLetterTap(letter) {
+      if (appState.usedLetters.includes(letter)) return;
+
+      const isVowel = VOWELS.includes(letter);
+      const players = JSON.parse(JSON.stringify(appState.players));
+      const idx = appState.currentTurnIndex;
+      const active = players[idx];
+      const usedLetters = [...appState.usedLetters, letter];
+      const revealedLetters = [...appState.revealedLetters];
+
+      const phraseChars = appState.currentPhrase.split('');
+      const hitCount = phraseChars.filter(ch => ch === letter).length;
+
+      if (!isVowel && appState.phase === 'GUESS_CONSONANT') {
+        if (hitCount > 0) {
+          revealedLetters.push(letter);
+          const spin = appState.lastSpinResult;
+          if (spin && spin.type === 'double') {
+            active.roundScore = (active.roundScore * 2) + (hitCount * 200);
+          } else {
+            active.roundScore += hitCount * (spin ? spin.value : 200);
+          }
+          audio.chime(hitCount);
+          toast(`🎯 OSUMA! ${hitCount} × "${letter}"! Kierrospotti: ${active.roundScore} €`, 'emerald');
+          pushRoomUpdate({
+            players,
+            usedLetters,
+            revealedLetters,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `OSUMA: ${active.name} löysi ${hitCount} × "${letter}" (${active.roundScore} €).`
+          });
+        } else {
+          audio.buzz();
+          const nextIdx = (idx + 1) % players.length;
+          toast(`Ei kirjainta "${letter}"! Vuoro siirtyy.`, 'red');
+          pushRoomUpdate({
+            usedLetters,
+            currentTurnIndex: nextIdx,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `HUTI: "${letter}" puuttuu -> vuoro: ${players[nextIdx].name}.`
+          });
+        }
+      } else if (isVowel && appState.phase === 'SPIN_OR_SOLVE' && appState.buyVowelActive) {
+        if (active.roundScore < VOWEL_PRICE) {
+          toast(`Vokaali maksaa ${VOWEL_PRICE} €!`, 'red');
+          return;
+        }
+        active.roundScore -= VOWEL_PRICE;
+
+        if (hitCount > 0) {
+          revealedLetters.push(letter);
+          audio.chime(hitCount);
+          toast(`Vokaali "${letter}" löytyi (${hitCount} kpl)!`, 'emerald');
+          pushRoomUpdate({
+            players,
+            usedLetters,
+            revealedLetters,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `${active.name} osti vokaalin "${letter}" (${hitCount} osumaa).`
+          });
+        } else {
+          audio.buzz();
+          const nextIdx = (idx + 1) % players.length;
+          toast(`Vokaalia "${letter}" ei löytynyt (-250 €).`, 'red');
+          pushRoomUpdate({
+            players,
+            usedLetters,
+            currentTurnIndex: nextIdx,
+            phase: 'SPIN_OR_SOLVE',
+            buyVowelActive: false,
+            eventLog: `${active.name} osti "${letter}" — ei osumaa -> vuoro: ${players[nextIdx].name}.`
+          });
+        }
+      }
+    }
+
+    function toggleBuyVowelMode() {
+      if (!canActNow() || appState.phase !== 'SPIN_OR_SOLVE') return;
+      if (appState.mode === 'online' && !appState.isHost) {
+        sendPacketToHost({ type: 'TOGGLE_VOWEL_MODE' });
+        return;
+      }
+      executeAuthoritativeToggleVowel();
+    }
+
+    function executeAuthoritativeToggleVowel() {
+      if (appState.phase !== 'SPIN_OR_SOLVE') return;
+      const active = appState.players[appState.currentTurnIndex];
+
+      if (!appState.buyVowelActive) {
+        if (active.roundScore < VOWEL_PRICE) {
+          toast(`Tarvitset vähintään ${VOWEL_PRICE} € vokaalin ostoon!`, 'amber');
+          return;
+        }
+        if (areAllVowelsFound()) {
+          toast('Kaikki vokaalit on jo paljastettu!', 'amber');
+          return;
+        }
+        pushRoomUpdate({ buyVowelActive: true });
+      } else {
+        pushRoomUpdate({ buyVowelActive: false });
+      }
+    }
+    function submitSolveGuess() {
+      const raw = document.getElementById('solveGuessInput').value;
+      closeSolveModal();
+      if (!raw.trim() || !canActNow()) return;
+
+      if (appState.mode === 'online' && !appState.isHost) {
+        sendPacketToHost({ type: 'SOLVE', guess: raw });
+        return;
+      }
+      executeAuthoritativeSolve(raw);
+    }
+
+    function executeAuthoritativeSolve(raw) {
+      if (!raw || !raw.trim()) return;
+      const guessNorm = normalizeForSolve(raw);
+      const targetNorm = normalizeForSolve(appState.currentPhrase);
+      const players = JSON.parse(JSON.stringify(appState.players));
+      const idx = appState.currentTurnIndex;
+      const active = players[idx];
+
+      if (guessNorm === targetNorm) {
+        audio.fanfare();
+        const winBonus = Math.max(500, active.roundScore);
+        active.totalScore += winBonus;
+        players.forEach(p => { p.roundScore = 0; });
+
+        const allChars = [...new Set(appState.currentPhrase.toUpperCase().split('').filter(c => GUESSABLE_REGEX.test(c)))];
+        pushRoomUpdate({
+          players,
+          revealedLetters: allChars,
+          phase: 'ROUND_OVER',
+          buyVowelActive: false,
+          lastSpinResult: { label: `VOITTO +${winBonus} €`, type: 'win', value: winBonus, targetIndex: 0 },
+          eventLog: `🏆 ${active.name} RATKAISI TEHTÄVÄN (+${winBonus} €)!`
+        });
+      } else {
+        audio.buzz();
+        const nextIdx = (idx + 1) % players.length;
+        toast(`Väärä ratkaisu: "${raw.toUpperCase()}"!`, 'red');
+        pushRoomUpdate({
+          currentTurnIndex: nextIdx,
+          phase: 'SPIN_OR_SOLVE',
+          buyVowelActive: false,
+          eventLog: `Väärä arvaus (${active.name}) -> vuoro: ${players[nextIdx].name}.`
+        });
+      }
+    }
+    async function sendQuickReaction(text) {
+      const me = appState.players.find(p => p.id === appState.myUid) || appState.players[appState.currentTurnIndex] || { name: 'OPERAATTORI' };
+      const nonce = Date.now() + Math.random();
+      if (appState.mode === 'local') {
+        showFloatingReaction(me.name, text);
+      } else if (appState.isHost) {
+        pushRoomUpdate({
+          lastReaction: { sender: me.name, text, nonce }
+        });
+      } else {
+        sendPacketToHost({ type: 'REACTION', sender: me.name, text });
+      }
+    }
+
+    /* =========================================================================
+       12. UI RENDERING
+       ========================================================================= */
+    function renderGameUI() {
+      renderPlayersBar();
+      renderWordBoard();
+      renderFinnishKeyboard();
+      renderControls();
+    }
+
+    function renderPlayersBar() {
+      const container = document.getElementById('playersScoreboard');
+      const count = appState.players.length;
+      container.className = count >= 5
+        ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'
+        : 'grid grid-cols-2 sm:grid-cols-4 gap-2';
+
+      container.innerHTML = '';
+      appState.players.forEach((p, idx) => {
+        const active = idx === appState.currentTurnIndex && appState.phase !== 'ROUND_OVER';
+        const isMe = appState.mode === 'online' && p.id === appState.myUid;
+
+        const card = document.createElement('div');
+        card.className = active
+          ? 'p-2.5 sm:p-3 rounded-xl bg-slatedeep border-2 border-amber-400 active-turn-card transition'
+          : 'p-2.5 sm:p-3 rounded-xl bg-slatepanel/90 border border-slate-800 opacity-85 transition';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-mono text-[10px] font-extrabold ${active ? 'text-amber-400' : 'text-slate-500'}">
+              ${active ? '▶ VUOROSSA' : `OP-0${idx + 1}`} ${isMe ? '(SINÄ)' : ''}
+            </span>
+            ${p.isHost ? '<span class="font-mono text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300">HOST</span>' : ''}
+          </div>
+          <div class="font-mono text-xs sm:text-sm font-black text-white truncate mt-0.5">${p.name}</div>
+          <div class="mt-1.5 pt-1.5 border-t border-slate-800 flex items-baseline justify-between gap-1">
+            <div>
+              <div class="font-mono text-[9px] text-slate-500">KIERROS</div>
+              <div class="font-mono text-xs sm:text-sm font-extrabold ${active ? 'text-amber-400' : 'text-slate-300'}">${p.roundScore} €</div>
+            </div>
+            <div class="text-right">
+              <div class="font-mono text-[9px] text-slate-500">YHTEENSÄ</div>
+              <div class="font-mono text-xs sm:text-sm font-black text-emerald-400">${p.totalScore} €</div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderWordBoard() {
+      document.getElementById('boardCategoryLabel').textContent = appState.currentCategory;
+      const { cells, cols } = buildWordBoardLayout(appState.currentPhrase, appState.revealedLetters);
+      const grid = document.getElementById('wordBoardGrid');
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.innerHTML = '';
+
+      let guessableCount = 0;
+      let revCount = 0;
+
+      cells.forEach(cell => {
+        const div = document.createElement('div');
+        if (!cell.active) {
+          div.className = 'tile-cell tile-empty rounded sm:rounded-md';
+        } else if (cell.isPunct) {
+          div.className = 'tile-cell tile-punct rounded sm:rounded-md flex items-center justify-center font-mono font-black text-sm sm:text-lg md:text-xl';
+          div.textContent = cell.char;
+        } else if (!cell.revealed) {
+          guessableCount++;
+          div.className = 'tile-cell tile-masked rounded sm:rounded-md flex items-center justify-center';
+          div.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400/35"></span>`;
+        } else {
+          guessableCount++;
+          revCount++;
+          div.className = 'tile-cell tile-revealed rounded sm:rounded-md flex items-center justify-center font-mono font-black text-sm sm:text-lg md:text-xl';
+          div.textContent = cell.char;
+        }
+        grid.appendChild(div);
+      });
+
+      document.getElementById('boardProgressLabel').textContent = `${revCount} / ${guessableCount}`;
+      const noCons = areAllConsonantsFound() && revCount < guessableCount;
+      document.getElementById('allConsonantsAlert').classList.toggle('hidden', !noCons);
+    }
+
+    function renderFinnishKeyboard() {
+      const myTurn = canActNow();
+      const consAllowed = myTurn && appState.phase === 'GUESS_CONSONANT';
+      const vowelAllowed = myTurn && appState.phase === 'SPIN_OR_SOLVE' && appState.buyVowelActive;
+
+      document.getElementById('pickConsonantTag').classList.toggle('hidden', !consAllowed);
+      document.getElementById('pickVowelTag').classList.toggle('hidden', !vowelAllowed);
+
+      const consBox = document.getElementById('consonantsGrid');
+      consBox.innerHTML = '';
+      CONSONANTS.forEach(ch => {
+        const used = appState.usedLetters.includes(ch);
+        const btn = document.createElement('button');
+        btn.textContent = ch;
+        btn.disabled = used || !consAllowed;
+        if (used) {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-bold bg-obsidian border border-slate-900 text-slate-700 line-through';
+        } else if (consAllowed) {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-black bg-emerald-500/20 hover:bg-emerald-400 hover:text-black border border-emerald-400 text-emerald-200 shadow active:scale-95 transition';
+        } else {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-bold bg-slatedeep border border-slate-800 text-slate-500';
+        }
+        btn.onclick = () => handleLetterTap(ch);
+        consBox.appendChild(btn);
+      });
+
+      const vowelBox = document.getElementById('vowelsGrid');
+      vowelBox.innerHTML = '';
+      VOWELS.forEach(ch => {
+        const used = appState.usedLetters.includes(ch);
+        const btn = document.createElement('button');
+        btn.textContent = ch;
+        btn.disabled = used || !vowelAllowed;
+        if (used) {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-bold bg-obsidian border border-slate-900 text-slate-700 line-through';
+        } else if (vowelAllowed) {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-black bg-amber-500/25 hover:bg-amber-400 hover:text-black border border-amber-400 text-amber-200 shadow active:scale-95 transition';
+        } else {
+          btn.className = 'py-2.5 sm:py-2 rounded-lg font-mono text-xs sm:text-sm font-bold bg-slatedeep border border-slate-800 text-slate-500';
+        }
+        btn.onclick = () => handleLetterTap(ch);
+        vowelBox.appendChild(btn);
+      });
+    }
+
+    function renderControls() {
+      const myTurn = canActNow();
+      const activePlayer = appState.players[appState.currentTurnIndex] || { name: 'OPERAATTORI', roundScore: 0 };
+
+      document.getElementById('headerRoundValue').textContent = appState.roundNumber || 1;
+      document.getElementById('miniEventLog').textContent = appState.eventLog || '';
+
+      const spinBanner = document.getElementById('lastSpinBanner');
+      spinBanner.textContent = appState.lastSpinResult ? `SEKTORI: ${appState.lastSpinResult.label}` : 'VALMIINA PYÖRÄYTYKSEEN';
+
+      const msgEl = document.getElementById('turnStatusMessage');
+      if (appState.phase === 'ROUND_OVER') {
+        msgEl.textContent = `Kierros ratkaistu! Voittaja: ${activePlayer.name}`;
+      } else if (!myTurn) {
+        msgEl.textContent = `Vuorossa: ${activePlayer.name} — odotetaan siirtoa...`;
+      } else if (appState.phase === 'GUESS_CONSONANT') {
+        msgEl.textContent = `SINUN VUOROSI (${activePlayer.name}): Valitse konsonantti!`;
+      } else if (appState.buyVowelActive) {
+        msgEl.textContent = `SINUN VUOROSI (${activePlayer.name}): Valitse ostettava vokaali (250 €)!`;
+      } else {
+        msgEl.textContent = `SINUN VUOROSI (${activePlayer.name}): Pyöräytä, osta vokaali tai arvaa!`;
+      }
+
+      const gmBtn = document.getElementById('btnGmForceTurn');
+      gmBtn.classList.toggle('hidden', !(appState.isHost && appState.mode === 'online' && appState.players.length > 1));
+
+      const btnSpin = document.getElementById('btnSpin');
+      btnSpin.disabled = !myTurn || appState.phase !== 'SPIN_OR_SOLVE' || wheelPhysics.animating;
+
+      const btnVowel = document.getElementById('btnBuyVowel');
+      const canBuy = myTurn && appState.phase === 'SPIN_OR_SOLVE' && activePlayer.roundScore >= VOWEL_PRICE && !areAllVowelsFound();
+      btnVowel.disabled = (!canBuy && !appState.buyVowelActive) || !myTurn;
+      btnVowel.innerHTML = appState.buyVowelActive
+        ? `<span>PERUUTA OSTO</span>`
+        : `<span>OSTA VOKAALI</span><span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 text-[10px]">250 €</span>`;
+
+      const btnSolve = document.getElementById('btnSolveModal');
+      btnSolve.disabled = !myTurn || appState.phase !== 'SPIN_OR_SOLVE' || wheelPhysics.animating;
+    }
+
+    function canActNow() {
+      if (wheelPhysics.animating) return false;
+      if (appState.mode === 'local') return true;
+      const active = appState.players[appState.currentTurnIndex];
+      return active && active.id === appState.myUid;
+    }
+
+    function areAllConsonantsFound() {
+      const { cells } = buildWordBoardLayout(appState.currentPhrase, appState.revealedLetters);
+      return cells.filter(c => c.active && !c.isPunct && !c.revealed && CONSONANTS.includes(c.char)).length === 0;
+    }
+
+    function areAllVowelsFound() {
+      const { cells } = buildWordBoardLayout(appState.currentPhrase, appState.revealedLetters);
+      return cells.filter(c => c.active && !c.isPunct && !c.revealed && VOWELS.includes(c.char)).length === 0;
+    }
+
+    /* =========================================================================
+       13. CLIPBOARD, MUTE & NAVIGATION HELPERS
+       ========================================================================= */
+    function copyDiscordInvite() {
+      const code = appState.roomCode || '-----';
+      let shareUrl = window.location.href.split('#')[0].split('?')[0];
+      if (!shareUrl.startsWith('http')) {
+        shareUrl = '(Avaa ladattu noux_intel_onnenpyora.html -tiedosto selaimessa)';
+      } else {
+        shareUrl = `${shareUrl}?room=${code}`;
+      }
+      const inviteMsg = `🎯 **NOUX-INTEL // SYVÄBUNKKERI 04 — ONNENPYÖRÄ** on käynnissä!\n🔗 Linkki: ${shareUrl}\n🔑 Huonekoodi: **${code}**\n📱 Liity huoneeseen omalla puhelimella tai koneella ja hyppää Discord-puheluun!`;
+      const ta = document.createElement('textarea');
+      ta.value = inviteMsg;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(`Discord-kutsu, linkki ja koodi "${code}" kopioitu!`, 'amber');
+    }
+
+    function toggleMute() {
+      audio.muted = !audio.muted;
+      document.getElementById('muteIcon').textContent = audio.muted ? '🔇' : '🔊';
+      document.getElementById('muteText').textContent = audio.muted ? 'ÄÄNET OFF' : 'ÄÄNET ON';
+    }
+
+    function toast(msg, tone = 'amber') {
+      const box = document.getElementById('toastNotification');
+      const txt = document.getElementById('toastText');
+      txt.textContent = msg;
+      if (tone === 'red') {
+        txt.className = 'px-4 py-2.5 rounded-xl bg-slatepanel border border-red-500/70 text-red-300 font-mono text-xs sm:text-sm font-bold shadow-2xl text-center';
+      } else if (tone === 'emerald') {
+        txt.className = 'px-4 py-2.5 rounded-xl bg-slatepanel border border-emerald-500/70 text-emerald-300 font-mono text-xs sm:text-sm font-bold shadow-2xl text-center';
+      } else {
+        txt.className = 'px-4 py-2.5 rounded-xl bg-slatepanel border border-amber-500/70 text-amber-300 font-mono text-xs sm:text-sm font-bold shadow-2xl text-center';
+      }
+      box.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2800);
+    }
+
+    function leaveToLobby() {
+      teardownP2P();
+      appState.roomCode = null;
+      appState.status = 'LOBBY';
+      appState.isHost = false;
+      setTelemetryStatus('online', '🟢 ONLINE P2P VALMIS // Luo huone tai liity 5-merkkisellä koodilla');
+      document.getElementById('gameView').classList.add('hidden');
+      document.getElementById('roundOverModal').classList.add('hidden');
+      document.getElementById('inGameRoomControls').classList.add('hidden');
+      document.getElementById('headerRoundBadge').classList.add('hidden');
+      document.getElementById('btnHeaderCustomPuzzle').classList.add('hidden');
+      document.getElementById('btnHeaderLeave').classList.add('hidden');
+
+      document.getElementById('onlineWaitingRoom').classList.add('hidden');
+      document.getElementById('onlineCreateJoinGrid').classList.remove('hidden');
+      document.getElementById('lobbyView').classList.remove('hidden');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Enter' && !document.getElementById('solveModal').classList.contains('hidden')) {
+          e.preventDefault();
+          submitSolveGuess();
+        }
+        return;
+      }
+      if (document.getElementById('gameView').classList.contains('hidden')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        requestSpin();
+      }
+    });
+
+    initApp();
+  </script>
+</body>
+</html>

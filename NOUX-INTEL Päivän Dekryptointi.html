@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NOUX-INTEL // PÄIVÄN DEKRYPTOINTI</title>
+  <style>
+    :root {
+      --bg-0: #0a0d10;
+      --bg-1: #11161d;
+      --bg-2: #171e28;
+      --bg-3: #1f2835;
+      --border: #283342;
+      --amber: #d49b38;
+      --amber-bright: #f0b849;
+      --amber-dim: rgba(212, 155, 56, 0.14);
+      --green: #2dd4a0;
+      --green-dim: rgba(45, 212, 160, 0.14);
+      --red: #e05252;
+      --red-dim: rgba(224, 82, 82, 0.15);
+      --blue: #5aa9f0;
+      --text: #e8edf2;
+      --muted: #93a1b1;
+      --dim: #627082;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-0);
+      color: var(--text);
+      font-family: var(--sans);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(212, 155, 56, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(45, 212, 160, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45, 212, 160, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+
+    /* ===================================================================== */
+    /* TOP BAR                                                               */
+    /* ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      background: rgba(17, 22, 29, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--amber-dim);
+      border: 1px solid rgba(212, 155, 56, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: clamp(11px, 3vw, 13px);
+      font-weight: 800;
+      color: var(--amber-bright);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .mode-pill {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-pill.daily {
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(45, 212, 160, 0.4);
+    }
+
+    .mode-pill.practice {
+      background: rgba(90, 169, 240, 0.16);
+      color: var(--blue);
+      border: 1px solid rgba(90, 169, 240, 0.4);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-3);
+      border-color: var(--amber);
+    }
+
+    .nav-btn.active {
+      background: var(--amber-dim);
+      border-color: var(--amber);
+      color: var(--amber-bright);
+    }
+
+    /* ===================================================================== */
+    /* MAIN CONTAINER                                                        */
+    /* ===================================================================== */
+    .app {
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 10px 10px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* STATUS STRIP */
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .stat-card {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: clamp(14px, 3.8vw, 19px);
+      font-weight: 800;
+      color: var(--amber-bright);
+      white-space: nowrap;
+    }
+
+    .shields-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .shield-dot {
+      width: 14px;
+      height: 15px;
+      border-radius: 3px 3px 7px 7px;
+      border: 1px solid rgba(45, 212, 160, 0.7);
+      background: rgba(45, 212, 160, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .shield-dot.lost {
+      border-color: rgba(224, 82, 82, 0.45);
+      background: rgba(224, 82, 82, 0.1);
+      opacity: 0.45;
+    }
+
+    .path-preview {
+      font-size: 13px;
+      letter-spacing: 1px;
+      min-height: 19px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ===================================================================== */
+    /* WORD BOARD                                                            */
+    /* ===================================================================== */
+    .panel {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .board-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cat-badge {
+      font-family: var(--mono);
+      font-size: clamp(10px, 2.8vw, 12px);
+      font-weight: 800;
+      color: var(--amber-bright);
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .progress-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .board-wrap {
+      width: 100%;
+      background: var(--bg-0);
+      border: 1px solid #1d2530;
+      border-radius: 10px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.3vw, 7px);
+      min-height: 106px;
+    }
+
+    .board-line {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(2px, 0.8vw, 5px);
+      width: 100%;
+    }
+
+    .tile {
+      width: var(--tile-w, 24px);
+      height: calc(var(--tile-w, 24px) * 1.24);
+      max-height: 46px;
+      min-height: 28px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: clamp(12px, 3.6vw, 20px);
+      user-select: none;
+      flex-shrink: 0;
+      transition: transform 0.25s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tile.space {
+      width: calc(var(--tile-w, 24px) * 0.45);
+      background: transparent;
+      border: none;
+    }
+
+    .tile.masked {
+      background: linear-gradient(155deg, #132822, #0d1b17);
+      border: 1.5px solid rgba(45, 212, 160, 0.45);
+      color: transparent;
+    }
+
+    .tile.masked::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(45, 212, 160, 0.32);
+    }
+
+    .tile.punct {
+      background: var(--bg-2);
+      border: 1px solid rgba(212, 155, 56, 0.5);
+      color: var(--amber-bright);
+    }
+
+    .tile.revealed {
+      background: linear-gradient(180deg, #f8fafc 0%, #f3dfb0 100%);
+      border: 1.5px solid var(--amber-bright);
+      color: #0a0d10;
+      box-shadow: 0 0 10px rgba(240, 184, 73, 0.32);
+    }
+
+    .tile.pop {
+      animation: tilePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.72) rotateY(85deg); }
+      65% { transform: scale(1.08) rotateY(0deg); }
+      100% { transform: scale(1) rotateY(0deg); }
+    }
+
+    .hint-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(212, 155, 56, 0.11);
+      border: 1px solid rgba(212, 155, 56, 0.45);
+      font-size: 12px;
+      color: var(--amber-bright);
+      line-height: 1.4;
+      display: none;
+    }
+
+    .hint-banner.show {
+      display: block;
+    }
+
+    /* ===================================================================== */
+    /* MAIN PLAY GRID: WHEEL + CONTROLS/KEYBOARD                             */
+    /* ===================================================================== */
+    .play-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 780px) {
+      .play-grid {
+        grid-template-columns: 340px 1fr;
+        align-items: start;
+      }
+    }
+
+    .wheel-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wheel-meta {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .spin-readout {
+      width: 100%;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      color: var(--amber-bright);
+    }
+
+    .spin-readout.good {
+      color: var(--green);
+      border-color: rgba(45, 212, 160, 0.45);
+    }
+
+    .spin-readout.bad {
+      color: var(--red);
+      border-color: rgba(224, 82, 82, 0.5);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, var(--amber-bright), var(--amber));
+      color: #0a0d10;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 16px rgba(212, 155, 56, 0.25);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    /* CONTROLS & KEYBOARD */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .turn-bar {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--bg-0);
+      border: 1px solid rgba(45, 212, 160, 0.35);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1.35;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      padding: 11px 10px;
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-secondary.hint {
+      border-color: rgba(212, 155, 56, 0.5);
+      background: rgba(212, 155, 56, 0.11);
+      color: var(--amber-bright);
+    }
+
+    .btn-secondary.solve {
+      border-color: rgba(45, 212, 160, 0.5);
+      background: rgba(45, 212, 160, 0.12);
+      color: var(--green);
+    }
+
+    .kb-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      letter-spacing: 0.04em;
+    }
+
+    .kb-tag {
+      font-weight: 800;
+      font-size: 10px;
+    }
+
+    .kb-tag.cons { color: var(--green); }
+    .kb-tag.vow { color: var(--amber-bright); }
+
+    .kb-grid-cons {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    @media (max-width: 480px) {
+      .kb-grid-cons {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
+
+    .kb-grid-vow {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .key-btn {
+      height: 40px;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    }
+
+    .key-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .key-btn.ready-cons {
+      background: rgba(45, 212, 160, 0.14);
+      border-color: rgba(45, 212, 160, 0.65);
+      color: #c8f9e8;
+    }
+
+    .key-btn.ready-vow {
+      background: rgba(212, 155, 56, 0.15);
+      border-color: rgba(212, 155, 56, 0.65);
+      color: #fde6aa;
+    }
+
+    .key-btn.hit {
+      background: rgba(45, 212, 160, 0.25);
+      border-color: var(--green);
+      color: var(--green);
+      opacity: 0.72;
+    }
+
+    .key-btn.miss {
+      background: rgba(224, 82, 82, 0.12);
+      border-color: rgba(224, 82, 82, 0.35);
+      color: var(--dim);
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    .practice-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(90, 169, 240, 0.1);
+      border: 1px solid rgba(90, 169, 240, 0.4);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #b7dcfb;
+    }
+
+    .practice-bar.show {
+      display: flex;
+    }
+
+    /* ===================================================================== */
+    /* RESULT CARD (END OF GAME)                                             */
+    /* ===================================================================== */
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border: 2px solid var(--amber);
+      background: linear-gradient(180deg, #141b24, #0f141b);
+    }
+
+    .result-card.show {
+      display: flex;
+    }
+
+    .result-card.lost {
+      border-color: var(--red);
+    }
+
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .result-title {
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 900;
+      color: var(--green);
+    }
+
+    .result-card.lost .result-title {
+      color: var(--red);
+    }
+
+    .rank-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--amber-dim);
+      border: 1px solid var(--amber);
+      color: var(--amber-bright);
+    }
+
+    .solved-box {
+      background: var(--bg-0);
+      border: 1px solid rgba(212, 155, 56, 0.45);
+      border-radius: 9px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .solved-cat {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .solved-phrase {
+      font-family: var(--mono);
+      font-size: clamp(15px, 4.2vw, 20px);
+      font-weight: 900;
+      color: var(--amber-bright);
+      letter-spacing: 0.05em;
+      word-break: break-word;
+    }
+
+    .debrief-box {
+      background: var(--bg-2);
+      border-left: 3px solid var(--green);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .debrief-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .score-breakdown {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .score-breakdown {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .sb-item {
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .sb-k {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .sb-v {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .countdown-box {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .countdown-box strong {
+      color: var(--amber-bright);
+    }
+
+    .share-preview {
+      background: var(--bg-0);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    /* ===================================================================== */
+    /* MODALS                                                                */
+    /* ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 7, 10, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--bg-1);
+      border: 1.5px solid var(--amber);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--amber-bright);
+      letter-spacing: 0.05em;
+    }
+
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--bg-2);
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .solve-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 9px;
+      background: var(--bg-0);
+      border: 1.5px solid var(--green);
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      outline: none;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-box-num {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--amber-bright);
+    }
+
+    .stat-box-lbl {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    .archive-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .archive-item {
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .archive-meta {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .archive-phrase {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--amber-bright);
+      margin-bottom: 4px;
+    }
+
+    .archive-debrief {
+      font-size: 12px;
+      color: #c5d0dc;
+      line-height: 1.4;
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #d4dde6;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: var(--bg-2);
+      border: 1.5px solid var(--amber);
+      color: var(--amber-bright);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.green {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .toast.red {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .muted-note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0b849" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="3"/>
+            <line x1="12" y1="2" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="22" y2="12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title" id="topTitle">NOUX-INTEL // PÄIVÄN DEKRYPTOINTI #001</div>
+          <div class="brand-sub">
+            <span id="topDate">17.12.2026</span>
+            <span id="modePill" class="mode-pill daily">PÄIVÄHAASTE</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-actions" aria-label="Pelin valikko">
+        <button class="nav-btn" id="btnSound" onclick="toggleSound()" title="Äänet">🔊</button>
+        <button class="nav-btn" onclick="openModal('helpModal')">Ohjeet</button>
+        <button class="nav-btn" onclick="openStatsModal()">Tilastot</button>
+        <button class="nav-btn" onclick="openArchiveModal()">Arkisto</button>
+        <button class="nav-btn" id="btnPracticeToggle" onclick="togglePracticeMode()">Harjoitus</button>
+        <a class="nav-btn" href="./index.html">Moninpeli ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app">
+
+    <!-- PRACTICE MODE NOTICE -->
+    <div id="practiceBar" class="practice-bar">
+      <span>🧪 HARJOITUSTILA — oma 12 bonuslauseen pakka (ei vaikuta putkeen).</span>
+      <button class="nav-btn" onclick="startNextPractice()">Uusi harjoitus</button>
+    </div>
+
+    <!-- STATUS STRIP: CASH / SHIELDS / PATH -->
+    <section class="status-strip" aria-label="Pelitila">
+      <div class="stat-card">
+        <span class="stat-label">KASSA</span>
+        <span class="stat-val" id="cashVal">500 €</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">SUOJAPISTEET</span>
+        <div class="shields-row" id="shieldsRow"></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label" id="movesLabel">SIIRROT (0)</span>
+        <div class="path-preview" id="pathPreview">–</div>
+      </div>
+    </section>
+
+    <!-- WORD BOARD -->
+    <section class="panel" aria-label="Pelilauta">
+      <div class="board-header">
+        <div class="cat-badge">
+          <span class="cat-dot"></span>
+          <span id="catLabel">TOTUUS</span>
+        </div>
+        <span class="progress-badge" id="progressLabel">0 / 0</span>
+      </div>
+      <div class="board-wrap" id="boardWrap"></div>
+      <div class="hint-banner" id="hintBanner"></div>
+    </section>
+
+    <!-- RESULT CARD (SHOWN WHEN WON OR LOST) -->
+    <section class="panel result-card" id="resultCard" aria-live="polite">
+      <div class="result-head">
+        <div class="result-title" id="resultTitle">DEKRYPTOINTI VALMIS!</div>
+        <span class="rank-badge" id="resultRank">ANALYYTIKKO</span>
+      </div>
+
+      <div class="solved-box">
+        <div class="solved-cat" id="solvedCat">LUOKKA</div>
+        <div class="solved-phrase" id="solvedPhrase">LAUSE</div>
+      </div>
+
+      <div class="debrief-box">
+        <div class="debrief-label">NOUX-INTEL JÄLKIPURKU</div>
+        <div id="solvedDebrief"></div>
+      </div>
+
+      <div class="score-breakdown">
+        <div class="sb-item">
+          <div class="sb-k">LOPPUKASSA</div>
+          <div class="sb-v" id="sbCash">0 €</div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-k">RATKAISUBONUS</div>
+          <div class="sb-v" id="sbBonus">+0 €</div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-k">SUOJIA JÄLJELLÄ</div>
+          <div class="sb-v" id="sbShields">0 / 6</div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-k">SIIRROT / HUDIT</div>
+          <div class="sb-v" id="sbMoves">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="share-preview" id="sharePreview"></div>
+
+      <div class="share-row">
+        <div class="countdown-box" id="countdownWrap">Seuraava dekryptointi: <strong id="countdownVal">--:--:--</strong></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-secondary" id="btnNextPracticeResult" style="display:none;" onclick="startNextPractice()">Seuraava harjoitus →</button>
+          <button class="btn-primary" style="width:auto; padding:10px 16px; font-size:12px;" onclick="copyReport()">📋 Kopioi raportti</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY GRID: WHEEL + KEYBOARD -->
+    <section class="play-grid" id="playGrid">
+      <!-- WHEEL PANEL -->
+      <div class="panel wheel-panel">
+        <div class="wheel-meta">
+          <span>20-SEKTORINEN PYÖRÄ</span>
+          <span id="spinCountLabel">PYÖRÄYTYS #0</span>
+        </div>
+        <div class="wheel-stage" id="wheelStage">
+          <canvas id="wheelCanvas"></canvas>
+        </div>
+        <div class="spin-readout" id="spinReadout">VALMIINA PYÖRÄYTYKSEEN</div>
+        <button class="btn-primary" id="btnSpin" onclick="handleSpin()">🎡 PYÖRÄYTÄ PYÖRÄÄ</button>
+      </div>
+
+      <!-- CONTROLS & KEYBOARD -->
+      <div class="panel controls-panel">
+        <div class="turn-bar" id="turnBar">Pyöräytä pyörää, osta vokaali (200 €) tai pura koodi!</div>
+
+        <div class="action-row">
+          <button class="btn-secondary hint" id="btnHint" onclick="handleHint()">💡 Kenttävihje</button>
+          <button class="btn-secondary solve" id="btnSolve" onclick="openSolveModal()">🔓 Pura koodi / Ratkaise</button>
+        </div>
+
+        <div>
+          <div class="kb-section-title">
+            <span>KONSONANTIT (pyöräytyksen jälkeen)</span>
+            <span class="kb-tag cons" id="consTag"></span>
+          </div>
+          <div class="kb-grid-cons" id="consGrid"></div>
+        </div>
+
+        <div>
+          <div class="kb-section-title">
+            <span>VOKAALIT (200 € milloin tahansa)</span>
+            <span class="kb-tag vow" id="vowTag"></span>
+          </div>
+          <div class="kb-grid-vow" id="vowGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: SOLVE -->
+  <div class="modal-backdrop" id="solveModal" onclick="backdropClose(event, 'solveModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">🔓 PURA KOODI / RATKAISE</span>
+        <button class="modal-close" onclick="closeModal('solveModal')">✕</button>
+      </div>
+      <p class="muted-note">Oikea ratkaisu tuo <strong>+250 €</strong> per piilossa oleva kirjain ja merkin 🟦. Väärä ratkaisu maksaa 1 suojapisteen ja merkitsee 🟥. Väliviivat ja välimerkit ovat valinnaisia.</p>
+      <input class="solve-input" id="solveInput" type="text" autocomplete="off" placeholder="KIRJOITA LAUSE TÄHÄN..." />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="nav-btn" onclick="closeModal('solveModal')">Peruuta</button>
+        <button class="btn-primary" style="width:auto; padding:9px 16px; font-size:12px;" onclick="submitSolve()">Lukitse vastaus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HELP -->
+  <div class="modal-backdrop" id="helpModal" onclick="backdropClose(event, 'helpModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">OHJEET // PÄIVÄN DEKRYPTOINTI</span>
+        <button class="modal-close" onclick="closeModal('helpModal')">✕</button>
+      </div>
+      <div class="rules-list">
+        <p>• Jokainen saa samana päivänä <strong>täsmälleen saman lauseen ja pyöräsektorijärjestyksen</strong> Suomen ajassa.</p>
+        <p>• Alkukassa on <strong>500 €</strong> ja <strong>6 suojapistettä</strong>.</p>
+        <p>• <strong>Pyöräytä pyörää</strong> arvataksesi konsonantin. Osuma = 🟩 ja rahapalkinto. Huti = 🟥 ja -1 suoja.</p>
+        <p>• <strong>2X TUPLAUS</strong> tuplaa kassan (tai vähintään +400 € × osumat). <strong>INTEL +300 €</strong> antaa +300 € bonuksen ja +300 € × osumat.</p>
+        <p>• <strong>OHIVUORO</strong> vie -1 suojapisteen. <strong>ROSVO</strong> puolittaa kassan (lähimpään 50 €) ja vie -1 suojapisteen.</p>
+        <p>• <strong>Vokaali (200 €)</strong> on ostettavissa milloin tahansa ilman pyöräytystä. Osuma = 🟨, huti = 🟥 (ei vie suojapistettä).</p>
+        <p>• <strong>Kenttävihje (💡)</strong> maksaa 1 suojapisteen (tai 300 €, jos suojia on vain 1 jäljellä).</p>
+        <p>• <strong>Pura koodi</strong>: oikea aikainen ratkaisu tuo <strong>+250 € per piilokirjain</strong> ja merkin 🟦.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STATS -->
+  <div class="modal-backdrop" id="statsModal" onclick="backdropClose(event, 'statsModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">TILASTOT</span>
+        <button class="modal-close" onclick="closeModal('statsModal')">✕</button>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <p class="muted-note">Tilastot tallentuvat vain tämän selaimen paikalliseen muistiin. Harjoitustila ei vaikuta virallisiin tilastoihin tai putkeen.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: ARCHIVE -->
+  <div class="modal-backdrop" id="archiveModal" onclick="backdropClose(event, 'archiveModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">INTEL-ARKISTO</span>
+        <button class="modal-close" onclick="closeModal('archiveModal')">✕</button>
+      </div>
+      <div class="archive-list" id="archiveList"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       1. PUZZLE BANKS (72 DAILY + 12 SEPARATE PRACTICE)
+       ========================================================================= */
+    const DAILY_PUZZLES = [
+      // TOTUUS (12)
+      { id: 1, cat: "TOTUUS", phrase: "HINTA PER GRAMMA RATKAISEE", hint: "Vertaa pakkauksen kokoa ennen ostospäätöstä.", debrief: "Pakkauskoko ja markkinointi hämäävät helposti todellista hintaa. Kun vertaat kaikkia tuotteita suoraan euroina per gramma tai vaikuttava aine, ylihintaiset vaihtoehdot tippuvat heti pois." },
+      { id: 2, cat: "TOTUUS", phrase: "SIGNAALI ON PIENTÄ, KOHINA SUURTA", hint: "Erota olennainen tieto jatkuvasta taustametelistä.", debrief: "Suurin osa uutisvirrasta, somesta ja arjen pikahälytyksistä on lyhytkestoista kohinaa. Todellinen signaali erottuu vasta, kun suodatat pois tunnekuohun ja seuraat kovia lukuja." },
+      { id: 3, cat: "TOTUUS", phrase: "YKSITTÄINEN POIKKEUS EI OLE KAAVA", hint: "Yksi havainto ei vielä todista sääntöä.", debrief: "Ihmismieli rakentaa tarinoita jo yhdestä näyttävästä tapahtumasta. Luotettava johtopäätös vaatii toistuvuutta, peruslinjan tuntemusta ja sen kysymistä, kuinka usein vastaavaa tapahtuu." },
+      { id: 4, cat: "TOTUUS", phrase: "TARKISTA LÄHDE, ÄLÄ OTSIKKOA", hint: "Otsikon tehtävä on saada klikkaus.", debrief: "Kärjistetyt otsikot tiivistävät monimutkaisen asian usein harhaanjohtavasti. Kun luet itse tutkimuksen tai alkuperäisen lausunnon, mittakaava ja rajoitukset muuttuvat lähes aina." },
+      { id: 5, cat: "TOTUUS", phrase: "KIIRE ON HUONON SUUNNITTELUN OIRE", hint: "Aikataulupaine syntyy usein etupainotteisesti.", debrief: "Aidot äkilliset kriisit ovat harvinaisia, mutta itse aiheutettu kiire toistuu jatkuvasti. Kun jätät kalenteriin ja hankintoihin pelivaraa, teet parempia päätöksiä vähemmällä virhemäärällä." },
+      { id: 6, cat: "TOTUUS", phrase: "PERUSTA-ARVO ENNEN TARINAA", hint: "Katso tilastollista lähtötodennäköisyyttä ensin.", debrief: "Hyvä tarina tuntuu aina uskottavammalta kuin kuiva tilasto. Kun ankkuroit arviosi ensin siihen, kuinka yleinen ilmiö normaalisti on, vältät sekä salaliittoharhat että ylioptimismin." },
+      { id: 7, cat: "TOTUUS", phrase: "KAIKKI MITÄ MITATAAN EI OLE TÄRKEÄÄ", hint: "Määrä ei automaattisesti kerro laadusta.", debrief: "Helposti mitattavat luvut varastavat usein huomion olennaiselta lopputulokselta. Mittari kannattaa valita sen mukaan, ohjaako se oikeasti parempaan toimintaan vai pelkkään suorittamiseen." },
+      { id: 8, cat: "TOTUUS", phrase: "LUOTTAMUS ON HYVÄ, AUDITONTI PAREMPI", hint: "Varmista väitteet käytännön tarkistuksella.", debrief: "Puheet, lupaukset ja kauniit raportit eivät korvaa todellisuuden tarkistamista. Kun asiat käydään läpi konkreettisen datan perusteella, virheet paljastuvat ennen kuin ne kasvavat kalliiksi." },
+      { id: 9, cat: "TOTUUS", phrase: "MIELIPIDE EI MUUTA FYSIIKAN LAKEJA", hint: "Luonnonlait eivät äänestä.", debrief: "Keskustelussa voi voittaa retoriikalla, mutta lämpö, painovoima, kitka ja energiabilanssi toimivat aina samalla tavalla. Todellisuus korjaa lopulta jokaisen virheellisen oletuksen." },
+      { id: 10, cat: "TOTUUS", phrase: "SYY-SEURAUS EI OLE SAMA KUIN YHTÄAIKAISUUS", hint: "Kaksi asiaa voi tapahtua samaan aikaan sattumalta.", debrief: "Korrelaatio näyttää vain sen, että kaksi asiaa liikkuu yhdessä — ei sitä, että ensimmäinen aiheuttaa toisen. Taustalla vaikuttaa usein kolmas tekijä tai puhdas sattuma." },
+      { id: 11, cat: "TOTUUS", phrase: "TÄRKEÄ KYSYMYS VOITTAA NOPEAN VASTAUKSEN", hint: "Ratkaise oikea ongelma ensin.", debrief: "Tarkka vastaus väärään kysymykseen vie vain nopeammin harhaan. Muutama sekunti ongelman rajaamiseen säästää tunteja turhaa työtä ja vähentää vääriä johtopäätöksiä." },
+      { id: 12, cat: "TOTUUS", phrase: "YKSINKERTAINEN MALLI KESTÄÄ PAREMMIN", hint: "Monimutkaisuus lisää vikapaikkoja.", debrief: "Mitä vähemmän liikkuvia osia järjestelmässä tai rutiinissa on, sitä helpompi se on ymmärtää ja pitää käynnissä. Yksinkertainen perusrunko voittaa lähes aina monimutkaisen optimoinnin." },
+
+      // VOIMAHARJOITTELU (12)
+      { id: 13, cat: "VOIMAHARJOITTELU", phrase: "PAKARAN PITO SUORAAN LATTIALTA", hint: "Yläselälle vakaa tuki ilman penkkiä.", debrief: "Lattialla tehtävä lantionnosto poistaa pitkän ala-asennon ja vie suoraan loppuojennuksen huippusupistukseen. Täysikokoiset kiekot asettavat tangon valmiiksi sopivalle korkeudelle ilman penkin liukumista." },
+      { id: 14, cat: "VOIMAHARJOITTELU", phrase: "TÄYSI LIIKERATA RAKENTAA LIHASTA", hint: "Älä katkaise liikettä puoliväliin.", debrief: "Täysi hallittu liikerata kuormittaa lihasta erityisesti venytetyssä asennossa, mikä tuottaa vahvan kasvuärsykkeen. Kun liike on aina yhtä pitkä, myös kehityksen seuraaminen pysyy rehellisenä." },
+      { id: 15, cat: "VOIMAHARJOITTELU", phrase: "ISOMETRINEN PITO VAHVISTAA JÄNNETTÄ", hint: "Kuormitus ilman nivelen liikettä.", debrief: "Raskaat staattiset pidot opettavat hermostoa tuottamaan voimaa tietyssä kulmassa ja vahvistavat jänteiden jäykkyyttä. Ne sopivat hyvin myös kuntouttavaan harjoitteluun ja heikkojen kohtien tukemiseen." },
+      { id: 16, cat: "VOIMAHARJOITTELU", phrase: "MEKAANINEN JÄNNITYS ON PÄÄAJURI", hint: "Lihas reagoi kuormaan ja hidastuvaan toistoon.", debrief: "Lihaskasvu ei vaadi pelkkää poltetta tai hikoilua, vaan riittävää mekaanista jännitystä kohdelihaksessa. Hallitut ja lähelle uupumusta viedyt sarjat luovat lihassolulle syyn vahvistua." },
+      { id: 17, cat: "VOIMAHARJOITTELU", phrase: "PROGRESSIO ILMAN TEKNIIKKAVELKAA", hint: "Lisää painoa vain kun muoto kestää.", debrief: "Kuorman kasvattaminen liikerataa lyhentämällä tai vauhdilla huijaamalla ei kerro todellisesta voiman noususta. Puhdas ja toistettava tekniikka pitää loukkaantumisriskin pienenä ja kehityksen aitona." },
+      { id: 18, cat: "VOIMAHARJOITTELU", phrase: "POLVI VARPAIDEN SUUNTAAN KYYKYSSÄ", hint: "Nivelen linjaus ratkaisee raskaissa kuormissa.", debrief: "Kun polvi kulkee luonnollisesti jalkaterän suuntaan, kuorma jakautuu tasaisesti lonkalle, reidelle ja nilkalle. Lievä ulkokierto ja aktiivinen jalkakaari tekevät ala-asennosta tukevamman." },
+      { id: 19, cat: "VOIMAHARJOITTELU", phrase: "NEUTRAALI RANKA KANTAA KUORMAN", hint: "Vältä tarpeetonta notkoa tai pyöristystä.", debrief: "Selkäranka siirtää voiman jaloista yläkroppaan parhaiten luonnollisessa keskiasennossaan. Keskivartalon tuki ja hallittu hengityspaine lukitsevat rungon raskaiden nostojen ajaksi." },
+      { id: 20, cat: "VOIMAHARJOITTELU", phrase: "LEPOTAUKO PALAUTTAA HERMOSTON", hint: "Älä kiirehdi raskaiden sarjojen välillä.", debrief: "Liian lyhyt palautus tiputtaa toistomääriä ja heikentää sarjan laatua. Moninivelliikkeissä 2–3 minuutin lepo palauttaa lihaksen fosfaattivarastot niin, että seuraava sarja on aidosti kova." },
+      { id: 21, cat: "VOIMAHARJOITTELU", phrase: "VIIMEISET TOISTOT OVAT RATKAISEVIA", hint: "Kasvuärsyke syntyy kun tanko hidastuu.", debrief: "Sarjan ensimmäiset kevyet toistot valmistavat lihasta, mutta tehokkaimmat toistot tehdään lähellä teknistä uupumusta. Kun tangon vauhti hidastuu tahattomasti, suurin osa motorisista yksiköistä on aktiivisena." },
+      { id: 22, cat: "VOIMAHARJOITTELU", phrase: "VAPAA TANKO KYSYY KESKIVARTALOA", hint: "Tasapaino pidetään itse ilman kiskoja.", debrief: "Vapaat painot vaativat jatkuvaa stabilointia ja opettavat kehoa toimimaan yhtenä kokonaisuutena. Koneet ovat loistavia lisäliikkeisiin, mutta vapaat nostot rakentavat laajan perusvoiman." },
+      { id: 23, cat: "VOIMAHARJOITTELU", phrase: "OHUT KAHVA HELPOTTAA OTEVOIMAA", hint: "Sormet kiertyvät paremmin ympärille.", debrief: "Mitä paksumpi tanko on, sitä enemmän kyynärvarsi joutuu tekemään staattista työtä puristuksen pitämiseksi. Normaalissa maastavedossa ja leuanvedossa oikea otteen leveys ja magnesium auttavat pitämään vedon varmana." },
+      { id: 24, cat: "VOIMAHARJOITTELU", phrase: "LÄMMITTELY HERÄTTÄÄ, EI VÄSYTÄ", hint: "Nousevat lähestymissarjat riittävät.", debrief: "Lämmittelyn tarkoitus on nostaa lämpöä, voidella nivelet ja virittää hermosto tulevaan kuormaan. Muutama terävä, lyhyt noususarja kohti työsarjapainoa toimii paljon paremmin kuin uuvuttava jumppa." },
+
+      // KEHO & FYSIOLOGIA (12)
+      { id: 25, cat: "KEHO & FYSIOLOGIA", phrase: "LIHAS KASVAA LEVON AIKANA", hint: "Treeni on vain ärsyke keholle.", debrief: "Harjoitus hajottaa tilapäisesti kudosta ja kuluttaa energiavarastoja. Varsinainen vahvistuminen ja sopeutuminen tapahtuvat vasta palautumisen aikana, kun ravintoa ja unta on riittävästi." },
+      { id: 26, cat: "KEHO & FYSIOLOGIA", phrase: "UNI ON PARAS PALAUTUMISLÄÄKE", hint: "Tapahtuu yöllä ilman lisämaksua.", debrief: "Syvän unen aikana elimistö korjaa kudoksia, tasaa hormoneja ja puhdistaa hermoston kuormitusta. Jo muutama huonosti nukuttu yö heikentää suorituskykyä, keskittymistä ja nälänhallintaa." },
+      { id: 27, cat: "KEHO & FYSIOLOGIA", phrase: "KIPU EI OLE AINA VAURION MERKKI", hint: "Hermosto voi olla vain herkistynyt.", debrief: "Kipu on aivojen tuottama suojausviesti, johon vaikuttavat myös kuormitus, stressi ja unenpuute. Lievä lihasarkuus tai tilapäinen jumi ei automaattisesti tarkoita rakenteellista vammaa." },
+      { id: 28, cat: "KEHO & FYSIOLOGIA", phrase: "SYDÄN JA VERISUONET RAKENTAVAT KESTÄVYYDEN", hint: "Peruskunto tukee myös voimatreeniä.", debrief: "Hyvä aerobinen kunto tehostaa hapen kuljetusta ja nopeuttaa palautumista raskaiden sarjojen välillä. Kevyt peruskestävyysliikunta tukee terveyttä ilman että se vie kohtuuttomasti tehoja salilta." },
+      { id: 29, cat: "KEHO & FYSIOLOGIA", phrase: "HERMOSTO VÄSYY ENNEN LIHASTA", hint: "Keskushermosto säätää voimantuottoa.", debrief: "Raskaat maksiminostot kuormittavat erityisesti keskushermostoa, joka lähettää supistumiskäskyt lihaksiin. Tämän vuoksi palautumisessa tuntuu usein ensin tahdonvoiman ja räjähtävyyden hiipuminen." },
+      { id: 30, cat: "KEHO & FYSIOLOGIA", phrase: "GLYKOGEENI SITOO VETTÄ LIHAKSEEN", hint: "Selittää nopeat painonvaihtelut.", debrief: "Yksi gramma lihaksiin ja maksaan varastoitunutta hiilihydraattia sitoo noin kolme grammaa vettä. Kun syöt hiilihydraatteja tai pidät taukoa, vaa'an nopea heilahdus on yleensä nestettä eikä rasvaa." },
+      { id: 31, cat: "KEHO & FYSIOLOGIA", phrase: "HIKOILU JÄÄHDYTTÄÄ, SUOLA PITÄÄ NESTEEN", hint: "Pelkkä vesi ei aina riitä helteellä.", debrief: "Hikoillessa elimistö menettää sekä vettä että elektrolyyttejä, etenkin natriumia. Runsaan nesteen juominen ilman suolaa voi pitkässä suorituksessa jopa laimentaa veren natriumpitoisuutta." },
+      { id: 32, cat: "KEHO & FYSIOLOGIA", phrase: "ADAPTAATIO VAATII TOISTUVAN ÄRSYKKEEN", hint: "Satunnainen piikki ei muuta peruskuntoa.", debrief: "Keho sopeutuu vain siihen, mitä siltä vaaditaan säännöllisesti viikkojen ja kuukausien ajan. Kohtuullinen mutta tasainen rutiini voittaa yksittäiset sankariviikot joka kerta." },
+      { id: 33, cat: "KEHO & FYSIOLOGIA", phrase: "VERENKIERTO VIE HAPEN TYÖLIHAKSELLE", hint: "Pumppu ja kapillaarit tekevät työn.", debrief: "Kestävän työn aikana lihaksen hapentarve moninkertaistuu, ja verisuonisto ohjaa virtausta aktiivisiin kudoksiin. Riittävä nesteytys pitää verivolyymin hyvänä ja sydämen sykkeen hallinnassa." },
+      { id: 34, cat: "KEHO & FYSIOLOGIA", phrase: "PÄIVÄVALO ASETTAA SISÄISEN KELLON", hint: "Aamun valo helpottaa illan unta.", debrief: "Aamulla silmiin osuva luonnonvalo käynnistää vuorokausirytmin ja ajastaa melatoniinin erityksen illalle. Lyhytkin ulkoilu päivänvalossa parantaa vireyttä ja unenlaatua." },
+      { id: 35, cat: "KEHO & FYSIOLOGIA", phrase: "LIHAS ON MYÖS AINEENVAIHDUNNAN ELIN", hint: "Vaikuttaa muuhunkin kuin ulkonäköön.", debrief: "Aktiivinen lihaskudos toimii suurena glukoosin varastona ja tukee insuliiniherkkyyttä läpi elämän. Voiman ja lihasmassan ylläpito on yksi tärkeimmistä toimintakykyyn vaikuttavista tekijöistä ikääntyessä." },
+      { id: 36, cat: "KEHO & FYSIOLOGIA", phrase: "JÄNNE SOPEUTUU LIHASTA HITAAMMIN", hint: "Lihasvoima voi kasvaa edellä.", debrief: "Lihaskudos saa runsaasti verenkiertoa ja vahvistuu nopeasti, mutta jänteiden aineenvaihdunta on hitaampaa. Siksi äkilliset kuormitushypyt ärsyttävät usein nimenomaan kiinnityskohtia ja jänteitä." },
+
+      // RAVINTO & KEITTIÖ (12)
+      { id: 37, cat: "RAVINTO & KEITTIÖ", phrase: "ETIKKA JAUHOJEN JÄLKEEN, EI ENNEN", hint: "Ruskean kastikkeen kriittinen järjestys.", debrief: "Happo saa vehnäjauhot turpoamaan tahnaksi ja estää niitä paahtumasta tasaisesti. Kun lisäät etikan vasta ruskistamisen jälkeen ensimmäisen vesitilkan mukana, se irrottaa padan pohjan maut ilman paakkuja." },
+      { id: 38, cat: "RAVINTO & KEITTIÖ", phrase: "PANNUN LÄMPÖ ENNEN RASVAA", hint: "Älä anna öljyn palaa tyhjällä pannulla.", debrief: "Kun lämmität pannun ensin ja lisäät rasvan vasta ennen raaka-ainetta, paistopinta syntyy nopeasti ilman että rasva savuaa tai härskiintyy. Tämä parantaa sekä makua että siisteyttä keittiössä." },
+      { id: 39, cat: "RAVINTO & KEITTIÖ", phrase: "LIHA RUSKISTUU KUIVANA, EI KEITTYMÄLLÄ", hint: "Älä täytä pannua ääriään myöten.", debrief: "Liian täysi pannu viilenee ja irrottaa lihasta nesteen, jolloin ruoka alkaa kiehua ruskean paistopinnan sijaan. Kuiva pinta ja paistaminen kahdessa erässä käynnistävät Maillard-reaktion heti." },
+      { id: 40, cat: "RAVINTO & KEITTIÖ", phrase: "PROTEIINI PITÄÄ NÄLÄN POISSA", hint: "Tasaa syömistä ja tukee lihasmassaa.", debrief: "Proteiinipitoinen ateria hidastaa mahalaukun tyhjenemistä ja auttaa pitämään kylläisyyden tasaisena. Riittävä saanti suojaa myös lihaskudosta erityisesti silloin, kun kokonaiskalorit ovat miinuksella." },
+      { id: 41, cat: "RAVINTO & KEITTIÖ", phrase: "KOKORUOKA VOITTAA PULVERIT ARJESSA", hint: "Pureskelu ja rakenne vaikuttavat kylläisyyteen.", debrief: "Oikea ruoka sisältää proteiinin lisäksi kuitua, vitamiineja ja kivennäisaineita luonnollisessa muodossa. Ravintolisät ja jauheet toimivat näppäränä täydennyksenä, mutta eivät korvaa monipuolista perusruokaa." },
+      { id: 42, cat: "RAVINTO & KEITTIÖ", phrase: "KARKEA MERISUOLA ON TILAVUUDELTAAN KEVYEMPÄÄ", hint: "Sama lusikallinen ei paina yhtä paljon.", debrief: "Karkeiden kiteiden väliin jää ilmaa, joten teelusikallinen merisuolaa painaa noin kolmanneksen vähemmän kuin hieno pöytäsuola. Tarkin tulos saadaan aina punnitsemalla tai maistamalla lopuksi." },
+      { id: 43, cat: "RAVINTO & KEITTIÖ", phrase: "SUOLA NOSTAA MAUN, HAPPO KIRKASTAA", hint: "Kaksi helppoa säätöruuvia ruokaan.", debrief: "Jos ruoka maistuu lattealta tai raskaalta, syynä ei aina ole mausteiden puute vaan hapon puuttuminen. Pieni tilkka etikkaa tai sitruunaa leikkaa rasvaisuutta ja nostaa muut maut esiin." },
+      { id: 44, cat: "RAVINTO & KEITTIÖ", phrase: "RUOKASOODA VAATII AINA HAPPOJA", hint: "Muuten jää kitkerä sivumaku.", debrief: "Ruokasooda on puhdas emäs, joka tarvitsee happaman parin (kuten piimän, rahkaa tai sitruunamehua) kupliakseen. Ilman happoa se voi värjätä taikinaa ja jättää saippuamaisen maun." },
+      { id: 45, cat: "RAVINTO & KEITTIÖ", phrase: "MAIDON PROTEIINI PALAA VOISSA ENSIMMÄISENÄ", hint: "Siksi voi tummuu öljyä nopeammin.", debrief: "Voi sisältää rasvan lisäksi vettä ja maitoproteiineja, jotka ruskistuvat nopeasti kovassa lämmössä. Pitkään paistaessa lämpö kannattaa pitää keskitasolla tai lisätä tilkka öljyä joukkoon." },
+      { id: 46, cat: "RAVINTO & KEITTIÖ", phrase: "HIILIHYDRAATTI TÄYTTÄÄ LIHAKSISTON ENERGIAT", hint: "Polttoaine koviin treeneihin.", debrief: "Raskaissa ja toistuvissa sarjoissa keho käyttää ensisijaisesti lihasten glykogeenivarastoja. Kun ruokavaliossa on riittävästi hiilihydraatteja treenin ympärillä, tehot ja palautuminen pysyvät parempina." },
+      { id: 47, cat: "RAVINTO & KEITTIÖ", phrase: "RIITTÄVÄ KUITU TASAA VERENSOKERIN", hint: "Hyväksi myös suolistolle ja vatsalle.", debrief: "Kuitupitoiset kasvikset, marjat ja täysjyvä hidastavat ravinnon imeytymistä ja tukevat tasaista vireystilaa. Lisäksi liukoinen kuitu toimii polttoaineena hyödyllisille suolistobakteereille." },
+      { id: 48, cat: "RAVINTO & KEITTIÖ", phrase: "KEITETTY PERUNA PITÄÄ NÄLÄN LOITOLLA", hint: "Perinteinen lisuke on yllättävän tehokas.", debrief: "Kylläisyysindeksissä keitetty peruna sijoittuu aivan kärkeen suhteessa sen alhaiseen energiamäärään. Kun sen yhdistää lihaan tai kalaan ja kasviksiin, annos on sekä ravitseva että edullinen." },
+
+      // LISÄRAVINTEET (12)
+      { id: 49, cat: "LISÄRAVINTEET", phrase: "KREATIINI TOIMII VASTA KERTYMÄNÄ", hint: "Ei ole välitön piriste ennen sarjaa.", debrief: "Kreatiinimonohydraatin hyöty perustuu lihasten kreatiinivarastojen täyttymiseen säännöllisellä päivittäisellä käytöllä (yleensä 3–5 g). Ajankohdalla ei ole suurta merkitystä, kunhan annos otetaan joka päivä." },
+      { id: 50, cat: "LISÄRAVINTEET", phrase: "OMEGA-KOLMOSESSA RATKAISEE EPA JA DHA", hint: "Älä katso vain kapselin kokonaismassaa.", debrief: "Purkin kyljessä oleva 1 000 mg kalaöljyä ei tarkoita 1 000 mg vaikuttavia rasvahappoja. Tarkista aina ravintosisällöstä, kuinka monta milligrammaa EPA- ja DHA-rasvahappoja annos oikeasti sisältää." },
+      { id: 51, cat: "LISÄRAVINTEET", phrase: "MAGNESIUM-BISGLYSINAATTI HELLII VATSAA", hint: "Kelaattimuoto imeytyy yleensä hyvin.", debrief: "Edullisin magnesiumoksidi imeytyy heikommin ja voi löysyttää vatsaa. Bisglysinaatti on sidottu glysiini-aminohappoon, minkä vuoksi se sopii monille paremmin erityisesti iltakäyttöön." },
+      { id: 52, cat: "LISÄRAVINTEET", phrase: "KOLLAGEENI JA C-VITAMIINI ENNEN TREENIÄ", hint: "Tukevat sidekudosten rakennusaineita.", debrief: "C-vitamiinia tarvitaan kollageenin luonnollisessa muodostumisessa kehossa. Joissakin tutkimuksissa pieni annos kollageenia ja C-vitamiinia ennen kevyttä jänneharjoittelua on tukenut sidekudosten aineenvaihduntaa." },
+      { id: 53, cat: "LISÄRAVINTEET", phrase: "D-VITAMIINI IMEYTYY RASVAN KANSSA", hint: "Rasvaliukoinen vitamiini pimeään aikaan.", debrief: "D-vitamiini kannattaa ottaa rasvaa sisältävän aterian yhteydessä, jotta sen imeytyminen tehostuu. Pohjoisilla leveysasteilla saanti jää talvikaudella usein vähäiseksi ilman tietoista huomiota tai lisää." },
+      { id: 54, cat: "LISÄRAVINTEET", phrase: "KAHVI EI KORVAA YÖUNEN PUUTETTA", hint: "Kofeiini vain siirtää väsymyssignaalia.", debrief: "Kofeiini tukkii aivojen adenosiinireseptoreita, joten väsymys ei tunnu heti — mutta se ei poistu mihinkään. Liian myöhäinen iltapäiväkahvi voi myös heikentää syvän unen määrää ja katkaista palautumisen." },
+      { id: 55, cat: "LISÄRAVINTEET", phrase: "ELEKTROLYYTIT OVAT PÄÄASIASSA NATRIUMIA", hint: "Kaupallisen jauheen hinta kannattaa tarkistaa.", debrief: "Hien mukana menetetään ylivoimaisesti eniten natriumia eli tavallista ruokasuolaa. Moni kallis urheilujuomajauhe on suurelta osin suolaa ja makuainetta, joiden hinnan voi arvioida helposti itse." },
+      { id: 56, cat: "LISÄRAVINTEET", phrase: "KALLIS PAKKAUS EI LISÄÄ VAIKUTUSTA", hint: "Lue aina raaka-ainelista, älä etukantta.", debrief: "Sama perusraaka-aine voidaan myydä moninkertaiseen hintaan näyttävän purkin ja urheilijalupausten avulla. Tarkista aina vaikuttavan aineen määrä, muoto ja hinta per annos." },
+      { id: 57, cat: "LISÄRAVINTEET", phrase: "VITAMIINI K-KAKSI SUUNTAA KALSIUMIN", hint: "Toimii usein D-vitamiinin parina.", debrief: "K2-vitamiini aktivoi proteiineja, jotka osallistuvat kalsiumin sitomiseen luustoon. Monipuolisesta ruokavaliosta sitä saadaan esimerkiksi fermentoiduista elintarvikkeista, kovista juustoista ja kananmunankeltuaisesta." },
+      { id: 58, cat: "LISÄRAVINTEET", phrase: "PUUTOKSESTA KÄRSIVÄ HYÖTYY ENITEN", hint: "Korjaa ensin todellinen tarve.", debrief: "Jos elimistön varastot ovat jo hyvällä tasolla, lisäravinteella harvoin saadaan dramaattista lisäetua. Suurin käytännön hyöty nähdään silloin, kun korjataan selvä ravitsemuksellinen vaje." },
+      { id: 59, cat: "LISÄRAVINTEET", phrase: "TRIGLYSERIDIMUOTO IMEYTYY YLEENSÄ PAREMMIN", hint: "Ero näkyy kalaöljyvalmisteissa.", debrief: "Luonnollista rasvaa muistuttava triglyseridimuoto (rTG) imeytyy monissa vertailuissa tehokkaammin kuin halvempi etyyliesterimuoto. Imeytymistä parantaa aina myös öljyn ottaminen ruoan yhteydessä." },
+      { id: 60, cat: "LISÄRAVINTEET", phrase: "YLI-ANNOS EI TUPLAA HYÖTYÄ", hint: "Enemmän ei aina ole parempi.", debrief: "Vitamiineilla ja kivennäisaineilla on yleensä selvä kyllästymispiste, jonka jälkeen ylimäärä menee hukkaan tai voi kuormittaa kehoa. Riittävä ja tasainen perusannos on lähes aina järkevin linja." },
+
+      // KÄYTÄNNE & VINKKI (12)
+      { id: 61, cat: "KÄYTÄNNE & VINKKI", phrase: "MITTAA ENNEN KUIN ARVIOIT", hint: "Arvaus pettää useammin kuin vaaka tai mitta.", debrief: "Silmämääräinen arvio heittää helposti sekä keittiössä, budjetissa että rakentamisessa. Yksinkertainen mittaus poistaa turhan jossittelun heti kättelyssä ja tekee tuloksesta toistettavan." },
+      { id: 62, cat: "KÄYTÄNNE & VINKKI", phrase: "VÄSYNEENÄKIN KÄMMENENKOKOISINA", hint: "Helppo kääntää ilman että hajoaa.", debrief: "Pienet paistettavat letut tai pihvit kypsyvät tasaisemmin ja kääntyvät lastalla yhdellä liikkeellä. Käytännöllinen koko vähentää sotkua ja epäonnistumisia etenkin iltapalaa tehdessä." },
+      { id: 63, cat: "KÄYTÄNNE & VINKKI", phrase: "EI SE OLE BUGI, SE ON OMINAISUUS", hint: "Klassinen puolustus ohjelmistokehityksessä.", debrief: "Jokainen monimutkainen järjestelmä ja arjen viritys sisältää erikoisuuksia, joihin käyttäjä oppii tottumaan. Usein kannattaa kuitenkin korjata juurisyy eikä keksiä uutta kiertotietä." },
+      { id: 64, cat: "KÄYTÄNNE & VINKKI", phrase: "LYHYT TIE ON USEIN PIDEMPI", hint: "Hätiköity oikaisu kostautuu yleensä.", debrief: "Kun kriittisen työvaiheen jättää tekemättä ajan säästämiseksi, sen joutuu usein tekemään myöhemmin kahteen kertaan. Rauhallinen ja huolellinen perussuoritus on nopein reitti maaliin." },
+      { id: 65, cat: "KÄYTÄNNE & VINKKI", phrase: "OSTA KERRALLA TOIMIVA TYÖKALU", hint: "Halvin versio hajoaa pahimmalla hetkellä.", debrief: "Usein käytettyjä työkaluja ja varusteita ei kannata ostaa heikoimpana mahdollisena versiona. Kestävä peruslaatu maksaa itsensä takaisin mukavuutena, turvallisuutena ja pidempänä käyttöikänä." },
+      { id: 66, cat: "KÄYTÄNNE & VINKKI", phrase: "YKSITYISKOHDAT RATKAISEVAT LOPPUTULOKSEN", hint: "Pienet säädöt kasaantuvat isoksi eroksi.", debrief: "Kun perusasiat ovat kunnossa, viimeiset prosentit löytyvät pienistä toistuvista yksityiskohdista. Oikea ajoitus, selkeät mitat ja siisti työjärjestys nostavat keskitason työn erinomaiseksi." },
+      { id: 67, cat: "KÄYTÄNNE & VINKKI", phrase: "YLIHINNOITELTU BRÄNDI ON HARVOIN PARAS", hint: "Logo ei lisää toimivuutta.", debrief: "Kulutustuotteissa merkittävä osa hinnasta voi mennä markkinointiin ja pakkaukseen. Kun keskityt materiaaleihin, takuuseen ja riippumattomiin testeihin, löydät yleensä paremman hinta-laatusuhteen." },
+      { id: 68, cat: "KÄYTÄNNE & VINKKI", phrase: "PIKKUVAIHTOEHTO SÄÄSTÄÄ ISOJA EUROJA", hint: "Kokeile kevyempi versio ensin.", debrief: "Ennen kallista järjestelmää tai isoa hankintaa kannattaa tarkistaa, hoitaako yksinkertainen ilmainen työkalu tai perusratkaisu saman asian. Ylimitoitus tuo vain turhia kuluja ja ylläpitoa." },
+      { id: 69, cat: "KÄYTÄNNE & VINKKI", phrase: "HUOLLA VÄLINEET ENNEN KUIN NE HAJOAVAT", hint: "Ennakointi on korjaamista halvempaa.", debrief: "Säännöllinen puhdistus, kiristys ja tarkistus estävät pienen kulumisen muuttumasta isoksi viaksi. Hyvin pidetty väline toimii luotettavasti juuri silloin, kun sitä eniten tarvitaan." },
+      { id: 70, cat: "KÄYTÄNNE & VINKKI", phrase: "JÄRJESTYS KAAOKSESSA TUO RAUHAN", hint: "Selkeys vähentää virheitä paineessa.", debrief: "Kun työpiste, tiedostot ja ajatukset ovat loogisessa järjestyksessä, energia ei kulu etsimiseen. Hyvä rakenne auttaa tekemään harkittuja päätöksiä myös silloin, kun ympärillä tapahtuu paljon." },
+      { id: 71, cat: "KÄYTÄNNE & VINKKI", phrase: "PAKKASEN KESTÄVÄ SUUNNITELMA VOITTAA", hint: "Testaa idea huonoissa oloissa.", debrief: "Suunnitelma, joka toimii vain ihanteellisena päivänä, kaatuu ensimmäiseen vastoinkäymiseen. Rakenna arjen rutiinit niin, että ne toimivat myös väsyneenä, kiireessä ja huonolla kelillä." },
+      { id: 72, cat: "KÄYTÄNNE & VINKKI", phrase: "VARMISTA ENSIN ETTÄ VIRTA ON PÄÄLLÄ", hint: "Aloita vianetsintä aina yksinkertaisimmasta.", debrief: "Teknisen ongelman iskiessä mieli hyppää helposti monimutkaisiin syihin. Kun käyt ensin läpi ilmeisimmät perusasiat — virran, johdot, nimen ja tallennuksen — suurin osa ongelmista ratkeaa sekunneissa." }
+    ];
+
+    // SEPARATE 12-PUZZLE PRACTICE DECK (NEVER LEAKS DAILY PUZZLES)
+    const PRACTICE_PUZZLES = [
+      { id: 901, cat: "HARJOITUS // KÄYTÄNNE", phrase: "HILJAA HYVÄ TULEE", hint: "Vanha suomalainen malttiohje.", debrief: "Kärsivällisyys ja huolellinen työjärjestys vähentävät virheitä. Tämä harjoituspulma ei vaikuta päivittäiseen putkeen tai arkistoon." },
+      { id: 902, cat: "HARJOITUS // KEHO", phrase: "VESI ON PARAS JANOJUOMA", hint: "Yksinkertaisin nesteytysmuoto.", debrief: "Arjen perusnesteytykseen tavallinen vesi riittää erinomaisesti. Elektrolyyttilisät tulevat kuvaan vasta voimakkaan hikoilun tai pitkän kuumuuden aikana." },
+      { id: 903, cat: "HARJOITUS // VOIMA", phrase: "SELOIN JÄNNITYS, VAHVA VETO", hint: "Pidä hartiat alhaalla maastavedossa.", debrief: "Leveän selkälihaksen jännitys pitää tangon lähellä vartaloa ja vähentää vipuvartta alaselälle. Harjoitustilassa voit testata pyörää vapaasti ilman riskiä putkelle." },
+      { id: 904, cat: "HARJOITUS // KEITTIÖ", phrase: "MAISTA ENNEN KUIN TARJOILET", hint: "Viimeinen laadunvarmistus kattilassa.", debrief: "Suolan ja hapon tasapaino selviää vain maistamalla. Yksi lusikallinen ennen tarjoilua pelastaa monta ruokalajia." },
+      { id: 905, cat: "HARJOITUS // TOTUUS", phrase: "TARKISTA LUKUTAPA, ÄLÄ PELKKÄÄ LUKUA", hint: "Yksikkö voi muuttaa kaiken.", debrief: "Sama numero voi olla suuri tai pieni riippuen siitä, onko kyseessä prosentti, gramma vai euroa per kilo." },
+      { id: 906, cat: "HARJOITUS // LISÄRAVINNE", phrase: "SUUNNITELLUSTA RYTMI VOITTAA SATUNNAISEN", hint: "Tasaisuus ratkaisee ravintolisissäkin.", debrief: "Useimmat peruslisät, kuten kreatiini ja D-vitamiini, toimivat tasaisella päivittäisellä otolla satunnaisten isojen annosten sijaan." },
+      { id: 907, cat: "HARJOITUS // VOIMA", phrase: "KANTAPÄÄT KIINNI LATTIAAN", hint: "Tukeva alusta välittää voiman.", debrief: "Pehmeä lenkkari hukkaa energiaa kyykyssä ja vedossa. Vakaa pohja tai paljas jalka parantaa tasapainoa." },
+      { id: 908, cat: "HARJOITUS // KEHO", phrase: "LYHYT KÄVELY PIRISTÄÄ AIVOJA", hint: "Paras tauko pitkään ruutuaikaan.", debrief: "Kymmenen minuutin kävely parantaa verenkiertoa ja palauttaa keskittymiskykyä tehokkaammin kuin ylimääräinen kahvikuppi." },
+      { id: 909, cat: "HARJOITUS // KEITTIÖ", phrase: "TERÄVÄ VEITSI ON TURVALLISEMPI", hint: "Tylsä terä lipsahtaa helpommin.", debrief: "Kun veitsi leikkaa ilman suurta voimaa, terän hallinta pysyy tarkkana ja sormet turvassa." },
+      { id: 910, cat: "HARJOITUS // KÄYTÄNNE", phrase: "VARMUUSKOPIO ENNEN MUUTOSTA", hint: "Säästää hermot päivitysten jälkeen.", debrief: "Ennen isoa muokkausta tallennettu toimiva versio takaa, että paluu on aina yhden klikkauksen päässä." },
+      { id: 911, cat: "HARJOITUS // TOTUUS", phrase: "KIIREETÖN AAMU TEKEE PAREMMAN PÄIVÄN", hint: "Ensimmäinen tunti asettaa rytmin.", debrief: "Kun aloitat päivän rauhallisesti ilman välitöntä hälytysvirtaa, keskittyminen säilyy vakaampana iltaan asti." },
+      { id: 912, cat: "HARJOITUS // KÄYTÄNNE", phrase: "KERRALLA YKSI ASIA VALMIIKSI", hint: "Keskittymisen perussääntö.", debrief: "Jatkuva tehtävien vaihtaminen syö muistia ja hidastaa kaikkea tekemistä. Yhden kokonaisuuden vieminen maaliin tuo parhaan tuloksen." }
+    ];
+
+    /* =========================================================================
+       2. CONSTANTS & WHEEL (20 SECTORS)
+       ========================================================================= */
+    const START_DATE_STR = '2026-12-17'; // #001
+    const INITIAL_CASH = 500;
+    const MAX_SHIELDS = 6;
+    const VOWEL_COST = 200;
+    const SOLVE_BONUS_PER_CHAR = 250;
+
+    const CONSONANTS = ['B','C','D','F','G','H','J','K','L','M','N','P','Q','R','S','T','V','W','X','Z'];
+    const VOWELS = ['A','E','I','O','U','Y','Å','Ä','Ö'];
+    const GUESSABLE_RE = /^[A-ZÅÄÖ]$/;
+    const PUNCT_RE = /^[-:,.!?/%()0-9]$/;
+
+    const WHEEL_SECTORS = [
+      { label: "1000 €", type: "cash", value: 1000, bg: "#b98525", fg: "#0a0d10" },
+      { label: "200 €", type: "cash", value: 200, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "350 €", type: "cash", value: 350, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "ROSVO", type: "bankrupt", value: 0, bg: "#7d2626", fg: "#ffd4d4" },
+      { label: "250 €", type: "cash", value: 250, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "500 €", type: "cash", value: 500, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "2X TUPLA", type: "double", value: 400, bg: "#a46f1f", fg: "#fff3cc" },
+      { label: "150 €", type: "cash", value: 150, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "400 €", type: "cash", value: 400, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "OHIVUORO", type: "skip", value: 0, bg: "#334155", fg: "#e2e8f0" },
+      { label: "300 €", type: "cash", value: 300, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "750 €", type: "cash", value: 750, bg: "#1e5f4a", fg: "#e8fdf5" },
+      { label: "200 €", type: "cash", value: 200, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "INTEL +300", type: "intel", value: 300, bg: "#1d4e78", fg: "#dff1ff" },
+      { label: "350 €", type: "cash", value: 350, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "ROSVO", type: "bankrupt", value: 0, bg: "#7d2626", fg: "#ffd4d4" },
+      { label: "500 €", type: "cash", value: 500, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "250 €", type: "cash", value: 250, bg: "#141c26", fg: "#2dd4a0" },
+      { label: "400 €", type: "cash", value: 400, bg: "#1b2430", fg: "#e8edf2" },
+      { label: "150 €", type: "cash", value: 150, bg: "#141c26", fg: "#2dd4a0" }
+    ];
+
+    const STORAGE_KEY_STATS = 'noux_daily_stats_v1';
+    const STORAGE_KEY_STATE = 'noux_daily_state_v1';
+    const STORAGE_KEY_ARCHIVE = 'noux_daily_archive_v1';
+    const STORAGE_KEY_MUTE = 'noux_daily_mute_v1';
+
+    /* =========================================================================
+       3. HELPER FUNCTIONS: FINLAND DATE & MULBERRY32 SEEDED PRNG
+       ========================================================================= */
+    function getHelsinkiDateStr() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Helsinki',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+    }
+
+    function formatDateFI(ymd) {
+      const [y, m, d] = ymd.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function daysBetween(startYmd, endYmd) {
+      const [sy, sm, sd] = startYmd.split('-').map(Number);
+      const [ey, em, ed] = endYmd.split('-').map(Number);
+      const a = Date.UTC(sy, sm - 1, sd);
+      const b = Date.UTC(ey, em - 1, ed);
+      return Math.floor((b - a) / 86400000);
+    }
+
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getDeterministicSectorIndex(seedKey, spinNum) {
+      const rng = mulberry32(hashString(`${seedKey}#spin#${spinNum}`));
+      return Math.floor(rng() * WHEEL_SECTORS.length);
+    }
+
+    function formatEuro(n) {
+      return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`;
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO API SOUND ENGINE
+       ========================================================================= */
+    const sound = {
+      ctx: null,
+      muted: false,
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tick(vel = 1) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(340 + Math.min(280, vel * 180), t);
+        o.frequency.exponentialRampToValueAtTime(110, t + 0.028);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.032);
+      },
+      hit(count = 1) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const f = notes[Math.min(notes.length - 1, Math.max(0, count - 1))];
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.25);
+      },
+      miss() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(150, t);
+        o.frequency.linearRampToValueAtTime(95, t + 0.25);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.27);
+      },
+      bankrupt() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(360, t);
+        o.frequency.exponentialRampToValueAtTime(60, t + 0.65);
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.7);
+      },
+      win() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, t + i * 0.08);
+          g.gain.setValueAtTime(0.14, t + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.48);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.5);
+        });
+      }
+    };
+
+    /* =========================================================================
+       5. STATE & PERSISTENCE
+       ========================================================================= */
+    const todayStr = getHelsinkiDateStr();
+    const diffDays = daysBetween(START_DATE_STR, todayStr);
+    const dayNumber = Math.max(1, diffDays + 1);
+    const dailyPuzzleIndex = ((dayNumber - 1) % DAILY_PUZZLES.length + DAILY_PUZZLES.length) % DAILY_PUZZLES.length;
+
+    let isPractice = false;
+    let practiceIndex = 0;
+    let countdownTimer = null;
+
+    let stats = loadJSON(STORAGE_KEY_STATS, {
+      played: 0,
+      wins: 0,
+      streak: 0,
+      maxStreak: 0,
+      bestScore: 0,
+      totalCash: 0,
+      lastCompletedDate: null
+    });
+
+    let archive = loadJSON(STORAGE_KEY_ARCHIVE, []);
+
+    let game = null;
+    let dailyStateCache = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    function createFreshState(puzzle, seedKey, mode, num) {
+      return {
+        mode, // 'daily' | 'practice'
+        dateStr: todayStr,
+        dayNumber: num,
+        seedKey,
+        puzzleId: puzzle.id,
+        cat: puzzle.cat,
+        phrase: puzzle.phrase.toUpperCase(),
+        hint: puzzle.hint,
+        debrief: puzzle.debrief,
+        cash: INITIAL_CASH,
+        shields: MAX_SHIELDS,
+        revealed: [],
+        usedLetters: [],
+        missLetters: [],
+        hitLetters: [],
+        spinCount: 0,
+        lastSector: null,
+        phase: 'SPIN', // 'SPIN' | 'GUESS_CONS' | 'WON' | 'LOST'
+        hintUsed: false,
+        path: [], // emoji array
+        moves: 0,
+        misses: 0,
+        vowelsBought: 0,
+        solveBonus: 0,
+        lastPopLetters: []
+      };
+    }
+
+    function persistCurrentDaily() {
+      if (!isPractice && game && game.mode === 'daily') {
+        dailyStateCache = game;
+        saveJSON(STORAGE_KEY_STATE, game);
+      }
+    }
+
+    function initGame() {
+      sound.muted = loadJSON(STORAGE_KEY_MUTE, false);
+      updateSoundBtn();
+
+      const saved = loadJSON(STORAGE_KEY_STATE, null);
+      if (saved && saved.dateStr === todayStr && saved.mode === 'daily') {
+        game = saved;
+      } else {
+        const p = DAILY_PUZZLES[dailyPuzzleIndex];
+        game = createFreshState(p, `NOUX-DAILY-${todayStr}`, 'daily', dayNumber);
+        saveJSON(STORAGE_KEY_STATE, game);
+      }
+      dailyStateCache = game;
+
+      initWheel();
+      renderAll();
+      startCountdownLoop();
+
+      window.addEventListener('resize', () => {
+        resizeWheel();
+        renderBoard();
+      });
+
+      document.getElementById('solveInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitSolve();
+        }
+      });
+    }
+
+    /* =========================================================================
+       6. PRACTICE MODE TOGGLE
+       ========================================================================= */
+    function togglePracticeMode() {
+      if (wheelAnim.active) return;
+      isPractice = !isPractice;
+      if (isPractice) {
+        startNextPractice();
+      } else {
+        game = dailyStateCache || loadJSON(STORAGE_KEY_STATE, game);
+        wheelAnim.angle = 0;
+        drawWheel();
+        renderAll();
+      }
+    }
+
+    function startNextPractice() {
+      if (wheelAnim.active) return;
+      isPractice = true;
+      const p = PRACTICE_PUZZLES[practiceIndex % PRACTICE_PUZZLES.length];
+      practiceIndex++;
+      game = createFreshState(p, `NOUX-PRAC-${Date.now()}-${practiceIndex}`, 'practice', practiceIndex);
+      wheelAnim.angle = 0;
+      drawWheel();
+      renderAll();
+    }
+
+    /* =========================================================================
+       7. WHEEL CANVAS & DETERMINISTIC SPIN
+       ========================================================================= */
+    const wheelAnim = {
+      active: false,
+      angle: 0,
+      startAngle: 0,
+      targetAngle: 0,
+      startTime: 0,
+      duration: 2800,
+      lastSeg: -1,
+      onDone: null
+    };
+
+    function initWheel() {
+      resizeWheel();
+      requestAnimationFrame(wheelLoop);
+    }
+
+    function resizeWheel() {
+      const stage = document.getElementById('wheelStage');
+      const canvas = document.getElementById('wheelCanvas');
+      if (!stage || !canvas) return;
+      const size = Math.max(200, Math.min(stage.clientWidth || 260, 290));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      drawWheel();
+    }
+
+    function wheelLoop(now) {
+      if (wheelAnim.active) {
+        const elapsed = now - wheelAnim.startTime;
+        const t = Math.min(1, elapsed / wheelAnim.duration);
+        const ease = 1 - Math.pow(1 - t, 3.6);
+        wheelAnim.angle = wheelAnim.startAngle + (wheelAnim.targetAngle - wheelAnim.startAngle) * ease;
+
+        const segAngle = (Math.PI * 2) / WHEEL_SECTORS.length;
+        const norm = (((-wheelAnim.angle - Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const curSeg = Math.floor(norm / segAngle);
+        if (curSeg !== wheelAnim.lastSeg) {
+          wheelAnim.lastSeg = curSeg;
+          sound.tick(1 - t);
+        }
+
+        drawWheel();
+
+        if (t >= 1) {
+          wheelAnim.active = false;
+          const cb = wheelAnim.onDone;
+          wheelAnim.onDone = null;
+          if (cb) cb();
+        }
+      }
+      requestAnimationFrame(wheelLoop);
+    }
+
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = Math.min(cx, cy) - w * 0.04;
+      const count = WHEEL_SECTORS.length;
+      const arc = (Math.PI * 2) / count;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Outer ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + w * 0.02, 0, Math.PI * 2);
+      ctx.fillStyle = '#0c1117';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, w * 0.008);
+      ctx.strokeStyle = '#d49b38';
+      ctx.stroke();
+      ctx.restore();
+
+      // Sectors
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wheelAnim.angle);
+
+      for (let i = 0; i < count; i++) {
+        const s = WHEEL_SECTORS[i];
+        const a0 = i * arc;
+        const a1 = a0 + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = s.bg;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, w * 0.004);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.stroke();
+
+        // Label
+        ctx.save();
+        ctx.rotate(a0 + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = s.fg;
+        ctx.font = `800 ${Math.max(9, Math.round(r * 0.115))}px ${getComputedStyle(document.documentElement).getPropertyValue('--mono')}`;
+        ctx.fillText(s.label, r * 0.9, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Center cap
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.16, 0, Math.PI * 2);
+      ctx.fillStyle = '#11161d';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, w * 0.01);
+      ctx.strokeStyle = '#f0b849';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.055, 0, Math.PI * 2);
+      ctx.fillStyle = '#2dd4a0';
+      ctx.fill();
+
+      // Top pointer
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.032, w * 0.01);
+      ctx.lineTo(cx + w * 0.032, w * 0.01);
+      ctx.lineTo(cx, w * 0.088);
+      ctx.closePath();
+      ctx.fillStyle = '#f0b849';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, w * 0.005);
+      ctx.strokeStyle = '#0a0d10';
+      ctx.stroke();
+    }
+
+    function handleSpin() {
+      if (wheelAnim.active || !game || game.phase !== 'SPIN') return;
+      sound.unlock();
+
+      if (areAllConsonantsRevealed()) {
+        showToast('Kaikki konsonantit on jo auki — osta vokaali tai ratkaise!', 'amber');
+        return;
+      }
+
+      const targetIdx = getDeterministicSectorIndex(game.seedKey, game.spinCount);
+      game.spinCount++;
+
+      const arc = (Math.PI * 2) / WHEEL_SECTORS.length;
+      // Target sector center under top pointer (-PI/2)
+      const desiredAngleMod = -Math.PI / 2 - (targetIdx * arc + arc / 2);
+      const currentMod = wheelAnim.angle % (Math.PI * 2);
+      let delta = desiredAngleMod - currentMod;
+      while (delta < 0) delta += Math.PI * 2;
+      delta += Math.PI * 2 * 4; // 4 full smooth spins
+
+      wheelAnim.active = true;
+      wheelAnim.startAngle = wheelAnim.angle;
+      wheelAnim.targetAngle = wheelAnim.angle + delta;
+      wheelAnim.startTime = performance.now();
+      wheelAnim.lastSeg = -1;
+      wheelAnim.onDone = () => resolveSpinSector(targetIdx);
+
+      renderControls();
+    }
+
+    function resolveSpinSector(idx) {
+      const s = WHEEL_SECTORS[idx];
+      game.lastSector = s;
+
+      if (s.type === 'skip') {
+        sound.miss();
+        game.shields = Math.max(0, game.shields - 1);
+        game.moves++;
+        game.misses++;
+        game.path.push('🟥');
+        showToast('OHIVUORO! -1 suojapiste.', 'red');
+        if (game.shields <= 0) {
+          finishGame(false);
+        } else {
+          game.phase = 'SPIN';
+        }
+      } else if (s.type === 'bankrupt') {
+        sound.bankrupt();
+        const halved = Math.round((game.cash / 2) / 50) * 50;
+        game.cash = Math.max(0, halved);
+        game.shields = Math.max(0, game.shields - 1);
+        game.moves++;
+        game.misses++;
+        game.path.push('🟥');
+        showToast(`ROSVO! Kassa puolittui → ${formatEuro(game.cash)} (-1 suoja).`, 'red');
+        if (game.shields <= 0) {
+          finishGame(false);
+        } else {
+          game.phase = 'SPIN';
+        }
+      } else if (s.type === 'intel') {
+        game.cash += 300;
+        game.phase = 'GUESS_CONS';
+        showToast('INTEL +300 €! Valitse konsonantti (+300 €/osuma).', 'green');
+      } else if (s.type === 'double') {
+        game.phase = 'GUESS_CONS';
+        showToast('2X TUPLAUS! Osuva konsonantti tuplaa kassan!', 'amber');
+      } else {
+        game.phase = 'GUESS_CONS';
+        showToast(`${s.label} — valitse konsonantti!`, 'amber');
+      }
+
+      persistCurrentDaily();
+      renderAll();
+    }
+
+    /* =========================================================================
+       8. CONSONANT, VOWEL, HINT & SOLVE LOGIC
+       ========================================================================= */
+    function handleLetter(ch) {
+      if (wheelAnim.active || !game) return;
+      if (game.phase === 'WON' || game.phase === 'LOST') return;
+      if (game.usedLetters.includes(ch)) return;
+
+      const isVowel = VOWELS.includes(ch);
+      if (isVowel) {
+        if (game.cash < VOWEL_COST) {
+          showToast(`Vokaali maksaa ${VOWEL_COST} €!`, 'amber');
+          return;
+        }
+        game.cash -= VOWEL_COST;
+        game.vowelsBought++;
+        game.moves++;
+        game.usedLetters.push(ch);
+
+        const hits = countHits(ch);
+        if (hits > 0) {
+          sound.hit(hits);
+          game.revealed.push(ch);
+          game.hitLetters.push(ch);
+          game.lastPopLetters = [ch];
+          game.path.push('🟨');
+          showToast(`Vokaali ${ch}: ${hits} osumaa!`, 'green');
+          if (isBoardComplete()) {
+            finishGame(true, 0);
+            return;
+          }
+        } else {
+          sound.miss();
+          game.missLetters.push(ch);
+          game.misses++;
+          game.path.push('🟥');
+          showToast(`Ei vokaalia ${ch} (−${VOWEL_COST} €).`, 'red');
+        }
+      } else {
+        if (game.phase !== 'GUESS_CONS') return;
+        game.moves++;
+        game.usedLetters.push(ch);
+
+        const hits = countHits(ch);
+        const s = game.lastSector || { type: 'cash', value: 200 };
+
+        if (hits > 0) {
+          sound.hit(hits);
+          game.revealed.push(ch);
+          game.hitLetters.push(ch);
+          game.lastPopLetters = [ch];
+          game.path.push('🟩');
+
+          if (s.type === 'double') {
+            const added = Math.max(game.cash, 400 * hits);
+            game.cash += added;
+            showToast(`2X TUPLAUS! ${hits}×${ch} → +${formatEuro(added)}`, 'green');
+          } else {
+            const perHit = s.type === 'intel' ? 300 : (s.value || 200);
+            const added = perHit * hits;
+            game.cash += added;
+            showToast(`OSUMA! ${hits}×${ch} → +${formatEuro(added)}`, 'green');
+          }
+
+          game.phase = 'SPIN';
+          if (isBoardComplete()) {
+            finishGame(true, 0);
+            return;
+          }
+        } else {
+          sound.miss();
+          game.missLetters.push(ch);
+          game.misses++;
+          game.shields = Math.max(0, game.shields - 1);
+          game.path.push('🟥');
+          showToast(`Huti: ${ch} (−1 suoja).`, 'red');
+
+          if (game.shields <= 0) {
+            finishGame(false);
+            return;
+          }
+          game.phase = 'SPIN';
+        }
+      }
+
+      persistCurrentDaily();
+      renderAll();
+    }
+
+    function handleHint() {
+      if (wheelAnim.active || !game || game.hintUsed) return;
+      if (game.phase === 'WON' || game.phase === 'LOST') return;
+
+      if (game.shields > 1) {
+        game.shields -= 1;
+        game.hintUsed = true;
+        game.moves++;
+        game.path.push('💡');
+        showToast('Kenttävihje avattu (−1 suoja)!', 'amber');
+      } else if (game.cash >= 300) {
+        game.cash -= 300;
+        game.hintUsed = true;
+        game.moves++;
+        game.path.push('💡');
+        showToast('Kenttävihje avattu (−300 €)!', 'amber');
+      } else {
+        showToast('Tarvitset vähintään 2 suojaa tai 300 € vihjeeseen.', 'red');
+        return;
+      }
+
+      persistCurrentDaily();
+      renderAll();
+    }
+
+    function openSolveModal() {
+      if (wheelAnim.active || !game) return;
+      if (game.phase === 'WON' || game.phase === 'LOST') return;
+      const inp = document.getElementById('solveInput');
+      inp.value = '';
+      openModal('solveModal');
+      setTimeout(() => inp.focus(), 60);
+    }
+
+    function normalizePhrase(str) {
+      return str.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, '');
+    }
+
+    function submitSolve() {
+      const raw = document.getElementById('solveInput').value || '';
+      closeModal('solveModal');
+      if (!raw.trim() || !game) return;
+      if (game.phase === 'WON' || game.phase === 'LOST') return;
+
+      const guessNorm = normalizePhrase(raw);
+      const targetNorm = normalizePhrase(game.phrase);
+      game.moves++;
+
+      if (guessNorm === targetNorm) {
+        const hiddenCount = countHiddenChars();
+        const bonus = hiddenCount * SOLVE_BONUS_PER_CHAR;
+        if (hiddenCount > 0) game.path.push('🟦');
+        revealAllLetters();
+        finishGame(true, bonus);
+      } else {
+        sound.miss();
+        game.misses++;
+        game.shields = Math.max(0, game.shields - 1);
+        game.path.push('🟥');
+        showToast('Väärä ratkaisu! (−1 suoja)', 'red');
+        if (game.shields <= 0) {
+          finishGame(false);
+        } else {
+          persistCurrentDaily();
+          renderAll();
+        }
+      }
+    }
+
+    function finishGame(won, solveBonus = 0) {
+      game.phase = won ? 'WON' : 'LOST';
+      game.solveBonus = won ? solveBonus : 0;
+      if (won) {
+        game.cash += solveBonus;
+        sound.win();
+      } else {
+        sound.bankrupt();
+      }
+      revealAllLetters();
+
+      // Update stats & archive ONLY in official Daily mode
+      if (!isPractice && game.mode === 'daily') {
+        if (stats.lastCompletedDate !== todayStr) {
+          stats.played++;
+          if (won) {
+            const yesterday = getRelativeDateStr(todayStr, -1);
+            stats.streak = (stats.lastCompletedDate === yesterday) ? stats.streak + 1 : 1;
+            stats.wins++;
+            stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+            stats.bestScore = Math.max(stats.bestScore, game.cash);
+            stats.totalCash += game.cash;
+          } else {
+            stats.streak = 0;
+          }
+          stats.lastCompletedDate = todayStr;
+          saveJSON(STORAGE_KEY_STATS, stats);
+
+          const exists = archive.some(a => a.dateStr === todayStr);
+          if (!exists) {
+            archive.unshift({
+              dateStr: todayStr,
+              dayNumber: game.dayNumber,
+              cat: game.cat,
+              phrase: game.phrase,
+              debrief: game.debrief,
+              won,
+              score: game.cash
+            });
+            saveJSON(STORAGE_KEY_ARCHIVE, archive.slice(0, 120));
+          }
+        }
+        persistCurrentDaily();
+      }
+
+      renderAll();
+    }
+
+    function getRelativeDateStr(ymd, deltaDays) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function countHits(ch) {
+      let c = 0;
+      for (const x of game.phrase) if (x === ch) c++;
+      return c;
+    }
+
+    function countHiddenChars() {
+      let c = 0;
+      for (const x of game.phrase) {
+        if (GUESSABLE_RE.test(x) && !game.revealed.includes(x)) c++;
+      }
+      return c;
+    }
+
+    function areAllConsonantsRevealed() {
+      for (const x of game.phrase) {
+        if (CONSONANTS.includes(x) && !game.revealed.includes(x)) return false;
+      }
+      return true;
+    }
+
+    function isBoardComplete() {
+      return countHiddenChars() === 0;
+    }
+
+    function revealAllLetters() {
+      const set = new Set(game.revealed);
+      for (const x of game.phrase) {
+        if (GUESSABLE_RE.test(x)) set.add(x);
+      }
+      game.revealed = [...set];
+    }
+
+    function getRank(cash, won) {
+      if (!won) return 'KENTTÄKOKELAS';
+      if (cash >= 3500) return 'SYVÄBUNKKERIN PÄÄLLIKKÖ';
+      if (cash >= 2500) return 'VANHEMPI ANALYYTIKKO';
+      if (cash >= 1600) return 'ANALYYTIKKO';
+      if (cash >= 900) return 'OPERATIIVINEN';
+      return 'KENTTÄKOKELAS';
+    }
+
+    /* =========================================================================
+       9. DYNAMIC BOARD WRAPPING (ZERO TRUNCATION GUARANTEED)
+       ========================================================================= */
+    function splitWordSafely(word, maxCols) {
+      if (word.length <= maxCols) return [word];
+      if (word.includes('-')) {
+        const parts = word.split('-');
+        const out = [];
+        let cur = '';
+        for (let i = 0; i < parts.length; i++) {
+          const piece = i < parts.length - 1 ? parts[i] + '-' : parts[i];
+          if (!cur) {
+            cur = piece;
+          } else if (cur.length + piece.length <= maxCols) {
+            cur += piece;
+          } else {
+            out.push(cur);
+            cur = piece;
+          }
+        }
+        if (cur) out.push(cur);
+        // Ensure no piece still exceeds maxCols
+        return out.flatMap(p => splitChunk(p, maxCols));
+      }
+      return splitChunk(word, maxCols);
+    }
+
+    function splitChunk(str, maxCols) {
+      if (str.length <= maxCols) return [str];
+      const res = [];
+      for (let i = 0; i < str.length; i += maxCols) {
+        res.push(str.slice(i, i + maxCols));
+      }
+      return res;
+    }
+
+    function wrapPhraseToLines(phrase, maxCols) {
+      const words = phrase.trim().split(/\s+/).filter(Boolean);
+      const tokens = [];
+      for (const w of words) {
+        if (w.length > maxCols || (w.length > 12 && w.includes('-'))) {
+          tokens.push(...splitWordSafely(w, maxCols));
+        } else {
+          tokens.push(w);
+        }
+      }
+
+      const lines = [];
+      let cur = '';
+      for (const t of tokens) {
+        if (!cur) {
+          cur = t;
+        } else if (cur.length + 1 + t.length <= maxCols) {
+          cur += ' ' + t;
+        } else {
+          lines.push(cur);
+          cur = t;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function renderBoard() {
+      const wrap = document.getElementById('boardWrap');
+      if (!wrap || !game) return;
+
+      const wrapWidth = Math.max(260, wrap.clientWidth - 16);
+      const maxCols = wrapWidth < 400 ? 12 : (wrapWidth < 560 ? 14 : 16);
+      const lines = wrapPhraseToLines(game.phrase, maxCols);
+
+      // Compute exact tile width so even longest line fits cleanly with zero horizontal scroll
+      let longestUnits = 1;
+      for (const ln of lines) {
+        let u = 0;
+        for (const ch of ln) u += (ch === ' ' ? 0.52 : 1.08);
+        if (u > longestUnits) longestUnits = u;
+      }
+      const tileW = Math.floor(Math.max(19, Math.min(38, wrapWidth / longestUnits)));
+
+      wrap.style.setProperty('--tile-w', `${tileW}px`);
+      wrap.innerHTML = '';
+
+      let totalGuessable = 0;
+      let revealedGuessable = 0;
+
+      for (const ln of lines) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'board-line';
+        for (const ch of ln) {
+          const el = document.createElement('div');
+          if (ch === ' ') {
+            el.className = 'tile space';
+          } else if (PUNCT_RE.test(ch) || !GUESSABLE_RE.test(ch)) {
+            el.className = 'tile punct';
+            el.textContent = ch;
+          } else {
+            totalGuessable++;
+            if (game.revealed.includes(ch)) {
+              revealedGuessable++;
+              const isPop = game.lastPopLetters && game.lastPopLetters.includes(ch);
+              el.className = `tile revealed${isPop ? ' pop' : ''}`;
+              el.textContent = ch;
+            } else {
+              el.className = 'tile masked';
+            }
+          }
+          rowEl.appendChild(el);
+        }
+        wrap.appendChild(rowEl);
+      }
+
+      game.lastPopLetters = [];
+      document.getElementById('catLabel').textContent = game.cat;
+      document.getElementById('progressLabel').textContent = `${revealedGuessable} / ${totalGuessable}`;
+
+      const hintBanner = document.getElementById('hintBanner');
+      if (game.hintUsed) {
+        hintBanner.textContent = `💡 KENTTÄVIHJE: ${game.hint}`;
+        hintBanner.classList.add('show');
+      } else {
+        hintBanner.classList.remove('show');
+      }
+    }
+
+    /* =========================================================================
+       10. UI RENDERING
+       ========================================================================= */
+    function renderAll() {
+      // Header
+      const numStr = String(game.dayNumber).padStart(3, '0');
+      document.getElementById('topTitle').textContent = isPractice
+        ? `NOUX-INTEL // HARJOITUS #${numStr}`
+        : `NOUX-INTEL // PÄIVÄN DEKRYPTOINTI #${numStr}`;
+      document.getElementById('topDate').textContent = formatDateFI(todayStr);
+
+      const pill = document.getElementById('modePill');
+      pill.textContent = isPractice ? 'HARJOITUSTILA' : 'PÄIVÄHAASTE';
+      pill.className = `mode-pill ${isPractice ? 'practice' : 'daily'}`;
+
+      document.getElementById('btnPracticeToggle').classList.toggle('active', isPractice);
+      document.getElementById('btnPracticeToggle').textContent = isPractice ? 'Päivän peli' : 'Harjoitus';
+      document.getElementById('practiceBar').classList.toggle('show', isPractice);
+
+      // Status strip
+      document.getElementById('cashVal').textContent = formatEuro(game.cash);
+      const sr = document.getElementById('shieldsRow');
+      sr.innerHTML = '';
+      for (let i = 0; i < MAX_SHIELDS; i++) {
+        const d = document.createElement('span');
+        d.className = `shield-dot${i >= game.shields ? ' lost' : ''}`;
+        sr.appendChild(d);
+      }
+      document.getElementById('movesLabel').textContent = `SIIRROT (${game.moves})`;
+      document.getElementById('pathPreview').textContent = game.path.length ? game.path.join('') : '–';
+
+      renderBoard();
+      renderControls();
+      renderKeyboard();
+      renderResultCard();
+    }
+
+    function renderControls() {
+      const ended = game.phase === 'WON' || game.phase === 'LOST';
+      document.getElementById('spinCountLabel').textContent = `PYÖRÄYTYS #${game.spinCount}`;
+
+      const readout = document.getElementById('spinReadout');
+      if (ended) {
+        readout.textContent = game.phase === 'WON' ? 'DEKRYPTOINTI SUORITETTU' : 'SUOJAPISTEET LOPPUIVAT';
+        readout.className = `spin-readout ${game.phase === 'WON' ? 'good' : 'bad'}`;
+      } else if (game.lastSector) {
+        readout.textContent = `SEKTORI: ${game.lastSector.label}`;
+        const bad = game.lastSector.type === 'bankrupt' || game.lastSector.type === 'skip';
+        readout.className = `spin-readout ${bad ? 'bad' : 'good'}`;
+      } else {
+        readout.textContent = 'VALMIINA PYÖRÄYTYKSEEN';
+        readout.className = 'spin-readout';
+      }
+
+      const turnBar = document.getElementById('turnBar');
+      if (ended) {
+        turnBar.textContent = game.phase === 'WON' ? 'Hieno suoritus! Katso Jälkipurku alta.' : 'Suojapisteet loppuivat. Oikea vastaus ja Jälkipurku alta.';
+      } else if (game.phase === 'GUESS_CONS') {
+        turnBar.textContent = 'Valitse nyt konsonantti vihreiltä näppäimiltä!';
+      } else if (areAllConsonantsRevealed()) {
+        turnBar.textContent = 'Kaikki konsonantit on auki — osta vokaali tai pura koodi!';
+      } else {
+        turnBar.textContent = 'Pyöräytä pyörää, osta vokaali (200 €) tai pura koodi!';
+      }
+
+      document.getElementById('btnSpin').disabled = ended || wheelAnim.active || game.phase !== 'SPIN' || areAllConsonantsRevealed();
+      const canHint = !ended && !wheelAnim.active && !game.hintUsed && (game.shields > 1 || game.cash >= 300);
+      document.getElementById('btnHint').disabled = !canHint;
+      document.getElementById('btnHint').textContent = game.hintUsed ? '💡 Vihje avattu' : (game.shields > 1 ? '💡 Vihje (−1 suoja)' : '💡 Vihje (−300 €)');
+      document.getElementById('btnSolve').disabled = ended || wheelAnim.active;
+      document.getElementById('playGrid').style.display = ended ? 'none' : '';
+    }
+
+    function renderKeyboard() {
+      const ended = game.phase === 'WON' || game.phase === 'LOST';
+      const consReady = !ended && !wheelAnim.active && game.phase === 'GUESS_CONS';
+      const vowReady = !ended && !wheelAnim.active && game.cash >= VOWEL_COST;
+
+      document.getElementById('consTag').textContent = consReady ? 'VALITSE ↓' : '';
+      document.getElementById('vowTag').textContent = vowReady ? 'OSTETTAVISSA' : 'EI RAHAA';
+
+      const cg = document.getElementById('consGrid');
+      cg.innerHTML = '';
+      for (const ch of CONSONANTS) {
+        const b = document.createElement('button');
+        b.textContent = ch;
+        const used = game.usedLetters.includes(ch);
+        if (game.hitLetters.includes(ch)) {
+          b.className = 'key-btn hit';
+          b.disabled = true;
+        } else if (game.missLetters.includes(ch)) {
+          b.className = 'key-btn miss';
+          b.disabled = true;
+        } else {
+          b.className = `key-btn${consReady ? ' ready-cons' : ''}`;
+          b.disabled = !consReady || used;
+        }
+        b.onclick = () => handleLetter(ch);
+        cg.appendChild(b);
+      }
+
+      const vg = document.getElementById('vowGrid');
+      vg.innerHTML = '';
+      for (const ch of VOWELS) {
+        const b = document.createElement('button');
+        b.textContent = ch;
+        const used = game.usedLetters.includes(ch);
+        if (game.hitLetters.includes(ch)) {
+          b.className = 'key-btn hit';
+          b.disabled = true;
+        } else if (game.missLetters.includes(ch)) {
+          b.className = 'key-btn miss';
+          b.disabled = true;
+        } else {
+          b.className = `key-btn${vowReady ? ' ready-vow' : ''}`;
+          b.disabled = !vowReady || used;
+        }
+        b.onclick = () => handleLetter(ch);
+        vg.appendChild(b);
+      }
+    }
+
+    function buildShareReport() {
+      const numStr = String(game.dayNumber).padStart(3, '0');
+      const rank = getRank(game.cash, game.phase === 'WON');
+      const pathStr = game.path.length ? game.path.join('') : '🟦';
+      const titleLine = isPractice
+        ? `NOUX-INTEL // HARJOITUS #${numStr}`
+        : `NOUX-INTEL // PÄIVÄN DEKRYPTOINTI #${numStr}`;
+      const streakTxt = isPractice ? 'Harjoitustila' : `${stats.streak} 🔥`;
+      return `${titleLine}\n${formatDateFI(todayStr)} | Luokka: ${game.cat}\n${pathStr} (${game.moves} siirtoa · ${game.misses} huti${game.misses === 1 ? '' : 'a'} · ${game.vowelsBought} vokaali${game.vowelsBought === 1 ? '' : 'a'})\nPisteet: ${formatEuro(game.cash)} | Putki: ${streakTxt}\nTaso: ${rank}\n${window.location.href}`;
+    }
+
+    function renderResultCard() {
+      const card = document.getElementById('resultCard');
+      const ended = game.phase === 'WON' || game.phase === 'LOST';
+      card.classList.toggle('show', ended);
+      card.classList.toggle('lost', game.phase === 'LOST');
+      if (!ended) return;
+
+      document.getElementById('resultTitle').textContent = game.phase === 'WON'
+        ? 'DEKRYPTOINTI VALMIS!'
+        : 'SUOJAPISTEET LOPPUIVAT';
+      document.getElementById('resultRank').textContent = getRank(game.cash, game.phase === 'WON');
+      document.getElementById('solvedCat').textContent = game.cat;
+      document.getElementById('solvedPhrase').textContent = game.phrase;
+      document.getElementById('solvedDebrief').textContent = game.debrief;
+      document.getElementById('sbCash').textContent = formatEuro(game.cash);
+      document.getElementById('sbBonus').textContent = `+${formatEuro(game.solveBonus || 0)}`;
+      document.getElementById('sbShields').textContent = `${game.shields} / ${MAX_SHIELDS}`;
+      document.getElementById('sbMoves').textContent = `${game.moves} / ${game.misses}`;
+      document.getElementById('sharePreview').textContent = buildShareReport();
+
+      document.getElementById('countdownWrap').style.display = isPractice ? 'none' : '';
+      document.getElementById('btnNextPracticeResult').style.display = isPractice ? '' : 'none';
+    }
+
+    /* =========================================================================
+       11. CLIPBOARD, MODALS, SOUND & COUNTDOWN
+       ========================================================================= */
+    function copyReport() {
+      const text = buildShareReport();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Raportti kopioitu!', 'green');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Raportti kopioitu!', 'green');
+      } catch (e) {
+        showToast('Kopiointi epäonnistui — valitse teksti käsin.', 'red');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toggleSound() {
+      sound.muted = !sound.muted;
+      saveJSON(STORAGE_KEY_MUTE, sound.muted);
+      updateSoundBtn();
+    }
+
+    function updateSoundBtn() {
+      document.getElementById('btnSound').textContent = sound.muted ? '🔇' : '🔊';
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function backdropClose(ev, id) {
+      if (ev.target && ev.target.id === id) closeModal(id);
+    }
+
+    function openStatsModal() {
+      const pct = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-box-num">${stats.played}</div><div class="stat-box-lbl">Pelatut</div></div>
+        <div class="stat-box"><div class="stat-box-num">${pct}%</div><div class="stat-box-lbl">Voitot</div></div>
+        <div class="stat-box"><div class="stat-box-num">${stats.streak}</div><div class="stat-box-lbl">Putki</div></div>
+        <div class="stat-box"><div class="stat-box-num">${stats.maxStreak}</div><div class="stat-box-lbl">Pisin putki</div></div>
+        <div class="stat-box"><div class="stat-box-num">${formatEuro(stats.bestScore)}</div><div class="stat-box-lbl">Ennätys</div></div>
+        <div class="stat-box"><div class="stat-box-num">${formatEuro(stats.totalCash)}</div><div class="stat-box-lbl">Yhteensä</div></div>
+      `;
+      openModal('statsModal');
+    }
+
+    function openArchiveModal() {
+      const list = document.getElementById('archiveList');
+      if (!archive.length) {
+        list.innerHTML = `<p class="muted-note">Arkisto on vielä tyhjä. Pelaa päivän virallinen dekryptointi loppuun, niin lause ja Jälkipurku tallentuvat tänne.</p>`;
+      } else {
+        list.innerHTML = archive.map(a => `
+          <div class="archive-item">
+            <div class="archive-meta">
+              <span>#${String(a.dayNumber).padStart(3, '0')} · ${formatDateFI(a.dateStr)} · ${a.cat}</span>
+              <span style="color:${a.won ? '#2dd4a0' : '#e05252'}; font-weight:700;">${a.won ? formatEuro(a.score) : 'KESKEN'}</span>
+            </div>
+            <div class="archive-phrase">${a.phrase}</div>
+            <div class="archive-debrief">${a.debrief}</div>
+          </div>
+        `).join('');
+      }
+      openModal('archiveModal');
+    }
+
+    function startCountdownLoop() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      const tick = () => {
+        const el = document.getElementById('countdownVal');
+        if (!el) return;
+        const now = new Date();
+        // Helsinki clock HH:MM:SS
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Helsinki',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).formatToParts(now);
+        const h = Number(parts.find(p => p.type === 'hour').value);
+        const m = Number(parts.find(p => p.type === 'minute').value);
+        const s = Number(parts.find(p => p.type === 'second').value);
+        const left = Math.max(0, 86400 - (h * 3600 + m * 60 + s));
+        const lh = String(Math.floor(left / 3600)).padStart(2, '0');
+        const lm = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
+        const ls = String(left % 60).padStart(2, '0');
+        el.textContent = `${lh}:${lm}:${ls}`;
+      };
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, tone = 'amber') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast show ${tone === 'green' ? 'green' : tone === 'red' ? 'red' : ''}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = 'toast'; }, 2400);
+    }
+
+    initGame();
+  </script>
+</body>
+</html>

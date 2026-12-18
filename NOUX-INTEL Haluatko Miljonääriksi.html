@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOUX-INTEL // HALUATKO MILJONÄÄRIKSI?</title>
+<style>
+  :root {
+    --bg-deep: #040812;
+    --bg-mid: #081224;
+    --bg-glow: #0c1b33;
+    --panel: rgba(8, 17, 34, 0.88);
+    --panel-solid: #0a1529;
+    --border-gold: #d49b24;
+    --gold: #f5b82e;
+    --gold-bright: #ffd966;
+    --cyan: #22d3ee;
+    --emerald: #10b981;
+    --emerald-bright: #34d399;
+    --amber: #f59e0b;
+    --crimson: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #475569;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    --lozenge-cut: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+    background: radial-gradient(circle at 50% 24%, var(--bg-glow) 0%, var(--bg-mid) 44%, var(--bg-deep) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  /* Concentric tactical radar rings behind stage */
+  .radar-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    opacity: 0.45;
+  }
+  .radar-bg svg {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 1200px;
+    height: 1200px;
+    transform: translate(-50%, -50%);
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Utilities */
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(4, 8, 18, 0.92);
+    border-bottom: 1px solid rgba(245, 184, 46, 0.35);
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-emblem {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: radial-gradient(circle, rgba(245,184,46,0.28) 0%, rgba(4,8,18,0.9) 75%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(245,184,46,0.3);
+  }
+  .brand-title {
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .mobile-hud-pills {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+    background: rgba(6, 13, 28, 0.92);
+    border-bottom: 1px solid rgba(34, 211, 238, 0.2);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .hud-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(245, 184, 46, 0.35);
+    color: var(--text);
+  }
+  .hud-pill.safe {
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--emerald-bright);
+  }
+  .hud-pill.qnum {
+    border-color: rgba(34, 211, 238, 0.45);
+    color: var(--cyan);
+  }
+
+  .icon-btn {
+    border: 1px solid rgba(245, 184, 46, 0.4);
+    background: rgba(12, 27, 51, 0.85);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover {
+    border-color: var(--gold);
+    background: rgba(245, 184, 46, 0.15);
+  }
+  .icon-btn.ladder-toggle {
+    display: none;
+    border-color: rgba(34, 211, 238, 0.55);
+    color: var(--cyan);
+  }
+
+  /* START SCREEN */
+  .start-screen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px 36px;
+  }
+  .start-card {
+    width: 100%;
+    max-width: 780px;
+    background: var(--panel);
+    border: 1px solid rgba(245, 184, 46, 0.45);
+    border-radius: 18px;
+    padding: 24px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(245, 184, 46, 0.08);
+    backdrop-filter: blur(10px);
+  }
+  .hero-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: rgba(34, 211, 238, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .hero-title {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 5vw, 38px);
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    background: linear-gradient(180deg, #fff6d6 0%, #f5b82e 58%, #b97d0e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-desc {
+    margin: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .mode-btn {
+    text-align: left;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(245, 184, 46, 0.42);
+    background: linear-gradient(155deg, rgba(16, 32, 58, 0.92), rgba(6, 13, 28, 0.96));
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .mode-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-bright);
+    box-shadow: 0 10px 26px rgba(245, 184, 46, 0.18);
+  }
+  .mode-btn.daily {
+    border-color: rgba(34, 211, 238, 0.55);
+  }
+  .mode-btn.daily:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 10px 26px rgba(34, 211, 238, 0.2);
+  }
+  .mode-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mode-btn.daily .mode-tag { color: var(--cyan); }
+  .mode-name {
+    font-size: 17px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .mode-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .settings-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .setting-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(4, 10, 22, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .setting-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .toggle-btn, .seg-select {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 184, 46, 0.45);
+    background: rgba(15, 29, 54, 0.9);
+    color: var(--gold-bright);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .toggle-btn.off {
+    border-color: rgba(148, 163, 184, 0.3);
+    color: var(--muted);
+    background: rgba(15, 23, 42, 0.75);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .stat-cell {
+    background: rgba(4, 10, 22, 0.75);
+    border: 1px solid rgba(245, 184, 46, 0.18);
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* GAME LAYOUT */
+  .game-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 18px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 16px 26px;
+    align-items: start;
+  }
+
+  .stage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Stage Status Row */
+  .stage-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tier-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: rgba(34, 211, 238, 0.08);
+  }
+  .prize-badge {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 184, 46, 0.55);
+    background: rgba(245, 184, 46, 0.1);
+  }
+
+  /* Timer Bar */
+  .timer-wrap {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+    position: relative;
+  }
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--emerald), var(--gold));
+    transition: width 0.2s linear, background 0.3s ease;
+  }
+  .timer-bar.warn { background: linear-gradient(90deg, var(--amber), var(--crimson)); }
+  .timer-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+
+  /* ICONIC HEXAGONAL LOZENGE SHAPES */
+  .lozenge-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .connector-line {
+    height: 2px;
+    flex: 0 0 18px;
+    background: linear-gradient(90deg, transparent, rgba(245, 184, 46, 0.7));
+  }
+  .connector-line.right {
+    background: linear-gradient(90deg, rgba(245, 184, 46, 0.7), transparent);
+  }
+
+  .lozenge-frame {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 2px;
+    background: linear-gradient(180deg, #ffe08a 0%, #d49b24 50%, #7d560b 100%);
+    clip-path: polygon(var(--lozenge-cut) 0, calc(100% - var(--lozenge-cut)) 0, 100% 50%, calc(100% - var(--lozenge-cut)) 100%, var(--lozenge-cut) 100%, 0 50%);
+    transition: transform 0.16s ease, filter 0.2s ease, background 0.2s ease;
+  }
+  .lozenge-inner {
+    background: linear-gradient(180deg, #0c1d3a 0%, #050d1d 52%, #09172e 100%);
+    clip-path: polygon(var(--lozenge-cut) 0, calc(100% - var(--lozenge-cut)) 0, 100% 50%, calc(100% - var(--lozenge-cut)) 100%, var(--lozenge-cut) 100%, 0 50%);
+    padding: 18px 28px;
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .question-text {
+    margin: 0;
+    font-size: clamp(16px, 2.3vw, 22px);
+    font-weight: 700;
+    line-height: 1.38;
+    color: #f8fafc;
+  }
+
+  /* Answer Grid */
+  .answers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .answer-btn {
+    border: none;
+    background: none;
+    padding: 0;
+    width: 100%;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: var(--sans);
+  }
+  .answer-btn:disabled {
+    cursor: default;
+  }
+  .answer-btn .lozenge-frame {
+    padding: 2px;
+  }
+  .answer-btn .lozenge-inner {
+    min-height: 60px;
+    padding: 12px 24px;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 10px;
+    transition: background 0.2s ease, opacity 0.25s ease;
+  }
+  .answer-btn:not(:disabled):hover .lozenge-frame {
+    filter: drop-shadow(0 0 10px rgba(245, 184, 46, 0.45));
+    background: linear-gradient(180deg, #fff2be 0%, #f5b82e 100%);
+  }
+  .answer-btn:not(:disabled):hover .lozenge-inner {
+    background: linear-gradient(180deg, #132c54 0%, #0a1b38 100%);
+  }
+  .opt-letter {
+    font-family: var(--mono);
+    font-weight: 900;
+    font-size: 16px;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+  }
+  .opt-text {
+    font-size: clamp(13px, 1.5vw, 15px);
+    font-weight: 600;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  /* Answer states */
+  .answer-btn.eliminated {
+    opacity: 0.22;
+    pointer-events: none;
+  }
+  .answer-btn.eliminated .opt-text {
+    text-decoration: line-through;
+  }
+  .answer-btn.pending .lozenge-frame,
+  .answer-btn.locked .lozenge-frame {
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+    filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.65));
+  }
+  .answer-btn.pending .lozenge-inner,
+  .answer-btn.locked .lozenge-inner {
+    background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  }
+  .answer-btn.locked {
+    animation: pulseLock 0.55s ease-in-out infinite alternate;
+  }
+  @keyframes pulseLock {
+    from { filter: brightness(0.95); }
+    to { filter: brightness(1.22); }
+  }
+  .answer-btn.correct .lozenge-frame {
+    background: linear-gradient(180deg, #a7f3d0 0%, #10b981 100%);
+    filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.8));
+  }
+  .answer-btn.correct .lozenge-inner {
+    background: linear-gradient(180deg, #059669 0%, #064e3b 100%);
+  }
+  .answer-btn.correct .opt-letter { color: #ecfdf5; }
+  .answer-btn.wrong .lozenge-frame {
+    background: linear-gradient(180deg, #fecaca 0%, #ef4444 100%);
+    filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.75));
+  }
+  .answer-btn.wrong .lozenge-inner {
+    background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+  }
+  .answer-btn.wrong .opt-letter { color: #fef2f2; }
+
+  .answer-btn.flash-correct {
+    animation: flashGreen 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes flashGreen {
+    from { filter: brightness(0.9); }
+    to { filter: brightness(1.3); }
+  }
+
+  /* Confirmation Bar ("LUKITAAN VASTAUS?") */
+  .lock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(120, 53, 15, 0.35);
+    border: 1.5px solid var(--amber);
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.25);
+  }
+  .lock-bar-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    letter-spacing: 0.04em;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, #ffd966 0%, #e09f1f 100%);
+    color: #0b101d;
+    box-shadow: 0 4px 14px rgba(245, 184, 46, 0.35);
+  }
+  .btn-gold:hover { filter: brightness(1.08); }
+  .btn-emerald {
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    color: #032016;
+  }
+  .btn-emerald:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+  }
+  .btn-ghost:hover { border-color: var(--gold); }
+  .btn-danger {
+    background: rgba(127, 29, 29, 0.45);
+    color: #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.55);
+  }
+  .btn-danger:hover { background: rgba(185, 28, 28, 0.55); }
+
+  /* Post-Answer Jälkipurku */
+  .debrief-box {
+    border-radius: 14px;
+    padding: 16px 18px;
+    background: rgba(6, 15, 30, 0.94);
+    border: 1.5px solid rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.12);
+  }
+  .debrief-box.wrong-box {
+    border-color: rgba(239, 68, 68, 0.6);
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.15);
+  }
+  .debrief-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--emerald-bright);
+  }
+  .debrief-box.wrong-box .debrief-head { color: #fca5a5; }
+  .debrief-text {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.52;
+    color: #e2e8f0;
+  }
+
+  /* LIFELINES (Mobile inline bar + Sidebar) */
+  .lifelines-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lifeline-btn {
+    border-radius: 999px;
+    padding: 9px 10px;
+    border: 1.5px solid rgba(34, 211, 238, 0.55);
+    background: linear-gradient(180deg, rgba(12, 34, 62, 0.95), rgba(6, 16, 34, 0.98));
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all 0.16s ease;
+    text-align: center;
+  }
+  .lifeline-btn:hover:not(:disabled) {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.3);
+  }
+  .lifeline-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: var(--dim);
+  }
+  .lifeline-btn.used {
+    text-decoration: line-through;
+    background: rgba(15, 23, 42, 0.6);
+  }
+  .lifeline-sub {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .mobile-lifelines { display: none; }
+
+  /* SIDEBAR (Money Ladder + Lifelines) */
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid rgba(245, 184, 46, 0.35);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+  .sidebar-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .ladder-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ladder-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    border: 1px solid transparent;
+  }
+  .ladder-row.safe {
+    color: #ffffff;
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .ladder-row.top-prize {
+    color: var(--gold-bright);
+    border-color: rgba(245, 184, 46, 0.45);
+    background: rgba(245, 184, 46, 0.1);
+  }
+  .ladder-row.passed {
+    color: var(--emerald-bright);
+    opacity: 0.8;
+  }
+  .ladder-row.current {
+    background: linear-gradient(90deg, #f5b82e, #d97706);
+    color: #050a14;
+    font-weight: 900;
+    border-color: #fef08a;
+    box-shadow: 0 0 12px rgba(245, 184, 46, 0.45);
+  }
+  .ladder-idx {
+    opacity: 0.75;
+    width: 24px;
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(2, 6, 14, 0.8);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 460px;
+    background: #091529;
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+  .modal-title {
+    margin: 0 0 4px;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--gold-bright);
+  }
+  .modal-sub {
+    margin: 0 0 14px;
+    font-size: 12px;
+    color: var(--cyan);
+    font-family: var(--mono);
+  }
+
+  /* Audience Poll Bars */
+  .poll-chart {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    height: 170px;
+    align-items: end;
+    padding: 14px 10px 8px;
+    background: rgba(4, 8, 18, 0.85);
+    border-radius: 10px;
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    margin-bottom: 14px;
+  }
+  .poll-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 5px;
+  }
+  .poll-pct {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .poll-bar-bg {
+    width: 100%;
+    max-width: 44px;
+    height: 112px;
+    background: rgba(30, 41, 59, 0.6);
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .poll-bar-fill {
+    width: 100%;
+    background: linear-gradient(180deg, var(--cyan), #0284c7);
+    border-radius: 6px 6px 0 0;
+    transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .poll-letter {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--text);
+  }
+
+  /* Analyst Phone Transcript */
+  .analyst-box {
+    padding: 14px;
+    border-radius: 10px;
+    background: rgba(4, 8, 18, 0.88);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    color: #e2e8f0;
+    min-height: 92px;
+    margin-bottom: 14px;
+  }
+  .confidence-chip {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: var(--emerald-bright);
+  }
+
+  /* END SCREEN */
+  .end-screen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px 40px;
+  }
+  .end-card {
+    width: 100%;
+    max-width: 600px;
+    background: var(--panel);
+    border: 1.5px solid var(--gold);
+    border-radius: 18px;
+    padding: 26px 22px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  .end-sum {
+    font-family: var(--mono);
+    font-size: clamp(30px, 7vw, 48px);
+    font-weight: 900;
+    color: var(--gold-bright);
+    margin: 8px 0 4px;
+    text-shadow: 0 0 24px rgba(245, 184, 46, 0.45);
+  }
+  .end-rank {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.08);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .emoji-path {
+    font-size: 18px;
+    letter-spacing: 2px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(4, 8, 18, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    margin-bottom: 16px;
+    word-break: break-word;
+  }
+  .share-preview {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    background: rgba(4, 8, 18, 0.9);
+    border: 1px solid rgba(245, 184, 46, 0.25);
+    border-radius: 10px;
+    padding: 12px;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+
+  /* CELEBRATION PARTICLES */
+  .particle {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 80;
+    animation: burst 1s ease-out forwards;
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(540deg); }
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    background: #0a1b33;
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  .footer {
+    text-align: center;
+    padding: 12px 14px 18px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .footer code {
+    color: var(--muted);
+  }
+
+  /* RESPONSIVE (<960px) */
+  @media (max-width: 959px) {
+    .game-layout {
+      grid-template-columns: 1fr;
+      padding: 12px 10px 24px;
+    }
+    .sidebar { display: none; }
+    .icon-btn.ladder-toggle { display: inline-flex; }
+    .mobile-hud-pills { display: flex; }
+    .mobile-lifelines { display: block; }
+    .lifelines-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .connector-line { display: none; }
+    :root { --lozenge-cut: 14px; }
+  }
+
+  @media (max-width: 640px) {
+    .mode-grid { grid-template-columns: 1fr; }
+    .settings-box { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .answers-grid { grid-template-columns: 1fr; gap: 10px; }
+    .lifelines-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lozenge-inner { padding: 14px 20px; min-height: 68px; }
+    .answer-btn .lozenge-inner { padding: 10px 18px; min-height: 52px; }
+    :root { --lozenge-cut: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="radar-bg" aria-hidden="true">
+  <svg viewBox="0 0 1200 1200" fill="none">
+    <circle cx="600" cy="600" r="140" stroke="rgba(245,184,46,0.12)" stroke-width="1"/>
+    <circle cx="600" cy="600" r="260" stroke="rgba(34,211,238,0.10)" stroke-width="1" stroke-dasharray="6 8"/>
+    <circle cx="600" cy="600" r="380" stroke="rgba(245,184,46,0.09)" stroke-width="1"/>
+    <circle cx="600" cy="600" r="510" stroke="rgba(34,211,238,0.07)" stroke-width="1" stroke-dasharray="3 10"/>
+    <line x1="600" y1="60" x2="600" y2="1140" stroke="rgba(34,211,238,0.06)" stroke-width="1"/>
+    <line x1="60" y1="600" x2="1140" y2="600" stroke="rgba(34,211,238,0.06)" stroke-width="1"/>
+  </svg>
+</div>
+
+<div class="app-shell">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-emblem">NI</div>
+      <div style="min-width:0">
+        <div class="brand-title">NOUX-INTEL // HALUATKO MILJONÄÄRIKSI?</div>
+        <div class="brand-sub" id="topSub">BUNKKERIVISAILU · 15 PORRASTA · 90 KYSYMYSTÄ</div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <button class="icon-btn ladder-toggle" id="btnLadderDrawer" onclick="openLadderDrawer()">PORTAAT</button>
+      <button class="icon-btn" id="btnMuteTop" onclick="toggleMute()">🔊 ÄÄNI</button>
+      <button class="icon-btn hidden" id="btnHomeTop" onclick="confirmReturnHome()">VALIKKO</button>
+    </div>
+  </header>
+
+  <!-- MOBILE HUD -->
+  <div class="mobile-hud-pills hidden" id="mobileHud">
+    <span class="hud-pill qnum" id="mHudQ">KYSYMYS 1/15</span>
+    <span class="hud-pill" id="mHudSum">0 €</span>
+    <span class="hud-pill safe" id="mHudSafe">TURVA: 0 €</span>
+    <span class="hud-pill hidden" id="mHudTimer">30 s</span>
+  </div>
+
+  <!-- START SCREEN -->
+  <main class="start-screen" id="startScreen">
+    <div class="start-card">
+      <div class="hero-badge">NOUX-INTEL // TIETOKILPAILU · OFFLINE &amp; DISCORD-VALMIS</div>
+      <h1 class="hero-title">HALUATKO MILJONÄÄRIKSI?</h1>
+      <p class="hero-desc">
+        15 kysymystä viidessä vaikeustasossa. Kaksi turvarajaa (<strong>1 000 €</strong> ja <strong>32 000 €</strong>) sekä neljä taktista oljenkortta. Voimaharjoittelua, ihmiskehoa, ravintoa, tiedettä, historiaa ja tiedustelulogiikkaa.
+      </p>
+
+      <div class="mode-grid">
+        <button class="mode-btn" onclick="startGame('normal')">
+          <div class="mode-tag">
+            <span>NORMAALI PELI</span>
+            <span>SATUNNAINEN</span>
+          </div>
+          <div class="mode-name">Satunnainen nousu</div>
+          <div class="mode-sub">3 satunnaista kysymystä jokaisesta 5 vaikeustasosta. Tuore kierros joka kerta.</div>
+        </button>
+
+        <button class="mode-btn daily" onclick="startGame('daily')">
+          <div class="mode-tag">
+            <span id="dailyLabel">PÄIVÄN HAASTE #001</span>
+            <span id="dailyStatusTag">PELATTAVISSA</span>
+          </div>
+          <div class="mode-name">Päivittäinen haaste</div>
+          <div class="mode-sub">Sama 15 kysymyksen nousu kaikille tänään (Suomen aika). Kasvata päiväputkea!</div>
+        </button>
+      </div>
+
+      <div class="settings-box">
+        <div class="setting-item">
+          <div class="setting-label">Lukitusvarmistus</div>
+          <button class="toggle-btn" id="optLockConfirm" onclick="toggleLockConfirm()">PÄÄLLÄ (Discord)</button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">Peliajastin</div>
+          <button class="seg-select" id="optTimer" onclick="cycleTimerSetting()">POIS</button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">Äänitehosteet</div>
+          <button class="toggle-btn" id="optSound" onclick="toggleMute()">PÄÄLLÄ</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <div class="stat-num" id="stPlayed">0</div>
+          <div class="stat-lbl">Pelatut pelit</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stStreak">0</div>
+          <div class="stat-lbl">Päivän putki</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stBest">0 €</div>
+          <div class="stat-lbl">Paras tulos</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stWins">0</div>
+          <div class="stat-lbl">Miljoonat</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-num" id="stTotal">0 €</div>
+          <div class="stat-lbl">Yhteisvoitot</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAME STAGE -->
+  <main class="game-layout hidden" id="gameScreen">
+    <section class="stage-col">
+      <div class="stage-meta">
+        <span class="tier-badge" id="tierBadge">KYSYMYS 1 / 15 · TASO 1</span>
+        <span class="timer-text hidden" id="desktopTimerText">30 s</span>
+        <span class="prize-badge" id="prizeBadge">PANOS: 100 €</span>
+      </div>
+
+      <div class="timer-wrap hidden" id="timerWrap">
+        <div class="timer-bar" id="timerBar"></div>
+      </div>
+
+      <!-- Mobile Lifelines -->
+      <div class="mobile-lifelines">
+        <div class="lifelines-grid" id="mobileLifelines"></div>
+      </div>
+
+      <!-- Question Lozenge -->
+      <div class="lozenge-row">
+        <div class="connector-line"></div>
+        <div class="lozenge-frame">
+          <div class="lozenge-inner">
+            <p class="question-text" id="questionText">Ladataan kysymystä...</p>
+          </div>
+        </div>
+        <div class="connector-line right"></div>
+      </div>
+
+      <!-- Answers A-D -->
+      <div class="answers-grid" id="answersGrid"></div>
+
+      <!-- Lock-in confirmation bar -->
+      <div class="lock-bar hidden" id="lockBar">
+        <div class="lock-bar-text" id="lockBarText">LUKITAAN VASTAUS A?</div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="confirmLockedAnswer()">LUKITSE</button>
+          <button class="btn btn-ghost" onclick="cancelPendingAnswer()">VAIHDA</button>
+        </div>
+      </div>
+
+      <!-- Jälkipurku Callout -->
+      <div class="debrief-box hidden" id="debriefBox">
+        <div class="debrief-head">
+          <span id="debriefTitle">NOUX-INTEL JÄLKIPURKU</span>
+          <span id="debriefStatus">OIKEIN</span>
+        </div>
+        <p class="debrief-text" id="debriefText"></p>
+        <div class="btn-row">
+          <button class="btn btn-emerald" id="btnNext" onclick="advanceAfterReveal()">SEURAAVA KYSYMYS →</button>
+        </div>
+      </div>
+
+      <!-- Mobile Walk Away Button -->
+      <div class="btn-row mobile-lifelines" style="margin-top:4px;">
+        <button class="btn btn-danger" id="btnWalkMobile" onclick="openWalkAwayModal()" style="width:100%" disabled>OTA RAHAT &amp; LOPETA (0 €)</button>
+      </div>
+    </section>
+
+    <!-- Desktop Right Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <h2 class="sidebar-title" style="margin-bottom:8px;">Oljenkorret</h2>
+        <div class="lifelines-grid" id="desktopLifelines"></div>
+      </div>
+
+      <div>
+        <h2 class="sidebar-title" style="margin-bottom:6px;">Rahaporras</h2>
+        <ul class="ladder-list" id="desktopLadder"></ul>
+      </div>
+
+      <button class="btn btn-danger" id="btnWalkDesktop" onclick="openWalkAwayModal()" disabled>OTA RAHAT &amp; LOPETA (0 €)</button>
+    </aside>
+  </main>
+
+  <!-- END SCREEN -->
+  <main class="end-screen hidden" id="endScreen">
+    <div class="end-card">
+      <div class="hero-badge" id="endBadge">PELI PÄÄTTYI</div>
+      <h2 class="hero-title" style="font-size:28px;margin-bottom:4px;" id="endHeadline">TULOS</h2>
+      <div class="end-sum" id="endSum">0 €</div>
+      <div class="end-rank" id="endRank">SIVIILI</div>
+      <div class="emoji-path" id="endPath"></div>
+      <div class="share-preview" id="sharePreview"></div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-gold" onclick="copyDiscordReport()">KOPIOI DISCORD-RAPORTTI</button>
+        <button class="btn btn-emerald" onclick="startGame('normal')">UUSI NORMAALI PELI</button>
+        <button class="btn btn-ghost" onclick="goHome()">ALKUNÄYTTÖ</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    NOUX-INTEL // Täysin paikallinen HTML5-tiedosto (<code>miljonaari.html</code>) · Yhteensopiva GitHub Pagesin ja mobiiliselainten kanssa · Pikanäppäimet: <code>1–4</code> / <code>A–D</code>, <code>Enter</code>, <code>M</code>
+  </footer>
+</div>
+
+<!-- MODAL: Audience Poll -->
+<div class="modal-backdrop hidden" id="audienceModal">
+  <div class="modal-card">
+    <h3 class="modal-title">YLEISÖ // DISCORD-KYSELY</h3>
+    <p class="modal-sub">Äänet jakautuivat jäljellä olevien vaihtoehtojen kesken:</p>
+    <div class="poll-chart" id="pollChart"></div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn btn-gold" onclick="closeModal('audienceModal')">SELVÄ, SULJE</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Analyst Call -->
+<div class="modal-backdrop hidden" id="analystModal">
+  <div class="modal-card">
+    <h3 class="modal-title" id="analystName">SOITTO: ANALYYTIKKO</h3>
+    <p class="modal-sub">Salattu radioyhteys avattu...</p>
+    <div class="analyst-box" id="analystTranscript"></div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn btn-gold" onclick="closeModal('analystModal')">KIITOS, SULJE</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Walk Away -->
+<div class="modal-backdrop hidden" id="walkModal">
+  <div class="modal-card">
+    <h3 class="modal-title">OTA RAHAT &amp; LOPETA?</h3>
+    <p class="modal-sub">Vahvista taktinen vetäytyminen:</p>
+    <p style="font-size:14px;line-height:1.5;margin:0 0 16px;" id="walkModalText">Pidät varmasti voittosi?</p>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('walkModal')">JATKA PELIÄ</button>
+      <button class="btn btn-gold" onclick="executeWalkAway()">OTA RAHAT</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Mobile Ladder Drawer -->
+<div class="modal-backdrop hidden" id="ladderModal" onclick="if(event.target===this) closeModal('ladderModal')">
+  <div class="modal-card" style="max-height:86vh;overflow-y:auto;">
+    <h3 class="modal-title" style="margin-bottom:10px;">RAHAPORRAS (15 PORRASTA)</h3>
+    <ul class="ladder-list" id="mobileLadder"></ul>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-ghost" onclick="closeModal('ladderModal')">SULJE</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     CONSTANTS & PRIZE LADDER
+     ===================================================================== */
+  const LADDER = [
+    100, 200, 300, 500, 1000,
+    2000, 4000, 8000, 16000, 32000,
+    64000, 125000, 250000, 500000, 1000000
+  ];
+  const SAFE_INDEXES = [4, 9]; // Q5 = 1 000 €, Q10 = 32 000 €
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  const DAILY_EPOCH = '2026-12-18';
+  const STORAGE_KEY = 'noux_intel_miljonaari_v1';
+
+  const ANALYSTS = [
+    'Rautakaappi',
+    'Kemiallinen Analyytikko',
+    'Signaalitiedustelu',
+    'Bunkkeri-Arkisto',
+    'Kenttälääkäri'
+  ];
+
+  /* =====================================================================
+     VERIFIED FINNISH QUESTION BANK (90 QUESTIONS — 18 PER TIER 1..5)
+     Every item: { id, tier, cat, q, opts: [A,B,C,D], a: correctIndex, info }
+     ===================================================================== */
+  const QUESTIONS = [
+    // ==================== TIER 1 (18) ====================
+    { id: 101, tier: 1, cat: 'Ravinto', q: 'Kuinka monta kilokaloria on yhdessä grammassa rasvaa?', opts: ['9 kcal', '4 kcal', '7 kcal', '2 kcal'], a: 0, info: 'Rasvassa on noin 9 kcal/g, proteiinissa ja hiilihydraatissa noin 4 kcal/g ja alkoholissa 7 kcal/g.' },
+    { id: 102, tier: 1, cat: 'Ravinto', q: 'Kuinka monta kilokaloria on yhdessä grammassa proteiinia?', opts: ['4 kcal', '9 kcal', '7 kcal', '12 kcal'], a: 0, info: 'Sekä proteiini että hiilihydraatti antavat noin 4 kcal energiaa grammaa kohden.' },
+    { id: 103, tier: 1, cat: 'Ihmiskeho', q: 'Mikä on ihmiskehon pinta-alaltaan ja massaltaan suurin elin?', opts: ['Iho', 'Maksa', 'Aivot', 'Keuhkot'], a: 0, info: 'Aikuisen iho painaa useita kiloja ja kattaa noin 1,5–2 neliömetrin alueen, tehden siitä suurimman elimen.' },
+    { id: 104, tier: 1, cat: 'Ihmiskeho', q: 'Mikä on ihmisen verenkierron suurin valtimo?', opts: ['Aortta', 'Kaulavaltimo', 'Keuhkovaltimo', 'Reisivaltimo'], a: 0, info: 'Aortta lähtee sydämen vasemmasta kammiosta ja jakaa hapekkaan veren kaikkialle kehoon.' },
+    { id: 105, tier: 1, cat: 'Ihmiskeho', q: 'Mikä metalli on hemoglobiinimolekyylin toiminnallinen ydinaine?', opts: ['Rauta', 'Kalsium', 'Sinkki', 'Kupari'], a: 0, info: 'Punasolujen hemoglobiini sisältää rautaa, johon happi sitoutuu kuljetusta varten.' },
+    { id: 106, tier: 1, cat: 'Kemia', q: 'Mikä kaasu muodostaa suurimman osan (noin 78 %) Maan ilmakehästä?', opts: ['Typpi', 'Happi', 'Argon', 'Hiilidioksidi'], a: 0, info: 'Kuiva ilmakehä on noin 78 % typpeä, 21 % happea ja loput pääosin argonia sekä hiilidioksidia.' },
+    { id: 107, tier: 1, cat: 'Kemia', q: 'Mikä on kullan kemiallinen merkki?', opts: ['Au', 'Ag', 'Go', 'Cu'], a: 0, info: 'Au tulee latinan sanasta aurum (kulta). Ag on hopea (argentum) ja Cu kupari.' },
+    { id: 108, tier: 1, cat: 'Kemia', q: 'Mikä on raudan kemiallinen merkki?', opts: ['Fe', 'Ra', 'Ir', 'Rn'], a: 0, info: 'Fe juontuu latinan sanasta ferrum, joka tarkoittaa rautaa.' },
+    { id: 109, tier: 1, cat: 'Fysiikka', q: 'Kuinka suuri on valon nopeus tyhjiössä pyöristettynä?', opts: ['300 000 km/s', '30 000 km/s', '3 000 km/s', '150 000 km/s'], a: 0, info: 'Tarkka määritelty arvo on 299 792,458 km/s.' },
+    { id: 110, tier: 1, cat: 'Tekniikka', q: 'Kuinka monta bittiä on yhdessä perinteisessä tavussa (byte)?', opts: ['8 bittiä', '4 bittiä', '16 bittiä', '10 bittiä'], a: 0, info: 'Yksi tavu koostuu 8 bitistä, joilla voidaan esittää 256 eri arvoa.' },
+    { id: 111, tier: 1, cat: 'Suomi', q: 'Mikä on Suomen pisin joki?', opts: ['Kemijoki', 'Tornionjoki', 'Kymijoki', 'Oulujoki'], a: 0, info: 'Kemijoki on noin 550 km pituudellaan Suomen pisin joki.' },
+    { id: 112, tier: 1, cat: 'Suomi', q: 'Mikä on Suomen suurin järvi?', opts: ['Saimaa', 'Päijänne', 'Inarijärvi', 'Pielinen'], a: 0, info: 'Saimaa (Suur-Saimaa) on noin 4 400 km² alallaan Suomen suurin ja Euroopan neljänneksi suurin järvi.' },
+    { id: 113, tier: 1, cat: 'Maantiede', q: 'Mikä on maailman syvin järvi?', opts: ['Baikal', 'Tanganjika', 'Kaspianmeri', 'Yläjärvi'], a: 0, info: 'Siperiassa sijaitseva Baikaljärvi on syvimmillään yli 1 640 metriä.' },
+    { id: 114, tier: 1, cat: 'Historia', q: 'Minä vuonna Suomi julistautui itsenäiseksi?', opts: ['1917', '1918', '1906', '1939'], a: 0, info: 'Eduskunta hyväksyi Suomen itsenäisyysjulistuksen 6. joulukuuta 1917.' },
+    { id: 115, tier: 1, cat: 'Historia', q: 'Minä vuonna euro otettiin käyttöön käteisvaluuttana Suomessa?', opts: ['2002', '1999', '1995', '2004'], a: 0, info: 'Euro lanseerattiin tilivaluuttana 1999, mutta setelit ja kolikot tulivat käyttöön 1.1.2002.' },
+    { id: 116, tier: 1, cat: 'Ravinto', q: 'Mikä vitamiini on rasvaliukoinen?', opts: ['D-vitamiini', 'C-vitamiini', 'B12-vitamiini', 'Folaatti'], a: 0, info: 'Rasvaliukoisia vitamiineja ovat A, D, E ja K. Niiden imeytyminen tehostuu rasvaa sisältävän aterian yhteydessä.' },
+    { id: 117, tier: 1, cat: 'Ihmiskeho', q: 'Mikä soluorganelli tunnetaan solun "voimalaitoksena"?', opts: ['Mitokondrio', 'Ribosomi', 'Lysosomi', 'Golgin laite'], a: 0, info: 'Mitokondriot tuottavat suurimman osan solun tarvitsemasta ATP-energiasta.' },
+    { id: 118, tier: 1, cat: 'Tekniikka', q: 'Mitä HTTP-virhekoodi 404 tarkoittaa?', opts: ['Sivua ei löydy', 'Palvelinvirhe', 'Pääsy kielletty', 'Uudelleenohjaus'], a: 0, info: '404 Not Found kertoo, ettei palvelin löytänyt pyydettyä resurssia annetusta osoitteesta.' },
+
+    // ==================== TIER 2 (18) ====================
+    { id: 201, tier: 2, cat: 'Ravinto', q: 'Kuinka monta kilokaloria on grammassa alkoholia (etanolia)?', opts: ['7 kcal', '4 kcal', '9 kcal', '5 kcal'], a: 0, info: 'Alkoholi on energiapitoisempaa kuin proteiini ja hiilihydraatti (4 kcal/g), muttei yhtä tiivistä kuin rasva (9 kcal/g).' },
+    { id: 202, tier: 2, cat: 'Fysiikka', q: 'Mikä on absoluuttinen nollapiste celsiusasteina?', opts: ['-273,15 °C', '-196,00 °C', '-300,00 °C', '-250,50 °C'], a: 0, info: '0 kelviniä vastaa -273,15 °C lämpötilaa, jossa hiukkasten lämpöliike on minimissään.' },
+    { id: 203, tier: 2, cat: 'Kemia', q: 'Mikä on natriumin kemiallinen merkki?', opts: ['Na', 'Nt', 'N', 'Nr'], a: 0, info: 'Na tulee latinan sanasta natrium. N on typpi (nitrogenium).' },
+    { id: 204, tier: 2, cat: 'Kemia', q: 'Mikä on kaliumin kemiallinen merkki?', opts: ['K', 'Ka', 'P', 'Km'], a: 0, info: 'K on kalium ja P on fosfori (phosphorus).' },
+    { id: 205, tier: 2, cat: 'Kemia', q: 'Mistä kahdesta päämetallista pronssi valmistetaan?', opts: ['Kupari ja tina', 'Kupari ja sinkki', 'Rauta ja hiili', 'Lyijy ja tina'], a: 0, info: 'Pronssi on kuparin ja tinan seos. Kuparin ja sinkin seos on messinki.' },
+    { id: 206, tier: 2, cat: 'Kemia', q: 'Mistä kahdesta päämetallista messinki valmistetaan?', opts: ['Kupari ja sinkki', 'Kupari ja tina', 'Alumiini ja pii', 'Nikkeli ja rauta'], a: 0, info: 'Messinki (brass) on kuparin ja sinkin seos.' },
+    { id: 207, tier: 2, cat: 'Ihmiskeho', q: 'Kumpi haiman hormoni laskee veren glukoosipitoisuutta?', opts: ['Insuliini', 'Glukagoni', 'Kortisoli', 'Adrenaliini'], a: 0, info: 'Insuliini ohjaa glukoosin verestä soluihin; glukagoni toimii vastavaikuttajana ja nostaa verensokeria.' },
+    { id: 208, tier: 2, cat: 'Ihmiskeho', q: 'Mikä hormoni säätelee keskeisesti ihmisen vuorokausirytmiä ja univalmiutta?', opts: ['Melatoniini', 'Testosteroni', 'Tyroksiini', 'Aldosteroni'], a: 0, info: 'Käpyrauhanen erittää melatoniinia pimeän tullen, viestittäen keholle yön alkamisesta.' },
+    { id: 209, tier: 2, cat: 'Ihmiskeho', q: 'Mikä veriryhmä tunnetaan yleisluovuttajana punasolujen osalta?', opts: ['O-negatiivinen', 'AB-positiivinen', 'A-positiivinen', 'B-negatiivinen'], a: 0, info: 'O-negatiivisissa punasoluissa ei ole A-, B- eikä RhD-antigeeneja, joten ne sopivat hätätilanteessa kaikille.' },
+    { id: 210, tier: 2, cat: 'Voima', q: 'Mitä kutsutaan eksentriseksi lihastyöksi?', opts: ['Lihas pitenee jarruttaessaan kuormaa', 'Lihas lyhenee nostovaiheessa', 'Lihas pysyy täysin paikallaan', 'Lihas on täysin rentona'], a: 0, info: 'Esimerkiksi kyykyn alaspäin laskeutuva vaihe on eksentristä eli jarruttavaa lihastyötä.' },
+    { id: 211, tier: 2, cat: 'Voima', q: 'Mitä tarkoittaa isometrinen lihassupistus?', opts: ['Jännitys kasvaa ilman nivelen liikettä', 'Lihas lyhenee nopeasti', 'Lihas venyy ulkoisen voiman alla', 'Nivel liikkuu täyden liikeradan'], a: 0, info: 'Esimerkiksi lankkupito tai staattinen lantionnoston yläpito on isometristä työtä.' },
+    { id: 212, tier: 2, cat: 'Keittiö', q: 'Minkä kemiallisen reaktion ansiosta lihan ja leivän pinta ruskistuu paistaessa?', opts: ['Maillardin reaktio', 'Saponifikaatio', 'Katalyysi', 'Sublimaatio'], a: 0, info: 'Maillardin reaktiossa aminohapot ja pelkistävät sokerit reagoivat lämmössä muodostaen ruskistumisen ja aromit.' },
+    { id: 213, tier: 2, cat: 'Keittiö', q: 'Mitä ruokasooda (natriumvetykarbonaatti) vaatii taikinassa kohotakseen ilman saippuamaista sivumakua?', opts: ['Happaman ainesosan', 'Vähintään 200 °C uunin', 'Kylmän jäähdytyksen', 'Runsasta suolaa'], a: 0, info: 'Ruokasooda on puhdas emäs, joka tarvitsee hapon (esim. piimä, rahka, sitruuna) vapauttaakseen hiilidioksidia.' },
+    { id: 214, tier: 2, cat: 'Maantiede', q: 'Missä sijaitsee Maan merien syvin kohta, Mariaanien hauta?', opts: ['Tyynellämerellä', 'Atlantilla', 'Intian valtamerellä', 'Jäämerellä'], a: 0, info: 'Challengerin syvänne Mariaanien haudassa yltää lähes 11 kilometrin syvyyteen läntisellä Tyynellämerellä.' },
+    { id: 215, tier: 2, cat: 'Historia', q: 'Minä vuonna Suomi liittyi Naton täysjäseneksi?', opts: ['2023', '2022', '2024', '2019'], a: 0, info: 'Suomesta tuli Naton 31. jäsenmaa 4. huhtikuuta 2023. Puolustusliitto itse perustettiin vuonna 1949.' },
+    { id: 216, tier: 2, cat: 'Tekniikka', q: 'Mitä DNS (Domain Name System) tekee internetissä?', opts: ['Muuntaa verkkotunnukset IP-osoitteiksi', 'Salaa pankkiliikenteen', 'Pakkaa videotiedostoja', 'Estää mainoksia selaimessa'], a: 0, info: 'DNS toimii internetin puhelinluettelona, kääntäen selaimen osoitteet palvelimien numeerisiksi IP-osoitteiksi.' },
+    { id: 217, tier: 2, cat: 'Ravinto', q: 'Miksi kofeiini vähentää väsymyksen tunnetta tilapäisesti?', opts: ['Salpaa aivojen adenosiinireseptoreita', 'Tuottaa suoraan uutta glukoosia', 'Lisää hemoglobiinin määrää', 'Korvaa REM-unen'], a: 0, info: 'Adenosiini kerääntyy valveilla ollessa ja viestii väsymystä. Kofeiini estää sen sitoutumisen reseptoreihin.' },
+    { id: 218, tier: 2, cat: 'Fysiikka', q: 'Missä lämpötilassa Celsius- ja Fahrenheit-asteikot näyttävät täsmälleen samaa lukemaa?', opts: ['-40 astetta', '-32 astetta', '0 astetta', '-20 astetta'], a: 0, info: 'Kaava F = 1,8C + 32 antaa ratkaisun C = F = -40.' },
+
+    // ==================== TIER 3 (18) ====================
+    { id: 301, tier: 3, cat: 'Ihmiskeho', q: 'Mikä on munuaisten toiminnallinen perusyksikkö, joka suodattaa verta?', opts: ['Nefroni', 'Neuroni', 'Alveoli', 'Osteon'], a: 0, info: 'Yhdessä munuaisessa on noin miljoona nefronia, jotka suodattavat veren ja muodostavat virtsan.' },
+    { id: 302, tier: 3, cat: 'Voima', q: 'Mitkä kaksi keskeistä proteiinifilamenttia liukuvat toistensa lomitse lihassupistuksessa?', opts: ['Aktiini ja myosiini', 'Kollageeni ja elastiini', 'Keratiini ja fibriini', 'Albumiini ja tubuliini'], a: 0, info: 'Liukuvien filamenttien teoriassa myosiinipäät vetävät aktiinifilamentteja kohti sarkomeerin keskustaa ATP:n avulla.' },
+    { id: 303, tier: 3, cat: 'Voima', q: 'Mihin lyhenne DOMS viittaa voimaharjoittelussa?', opts: ['Viivästyneeseen lihasarkuuteen', 'Maksimivoiman laskuun', 'Lihaskramppiin suorituksessa', 'Hermoston ylivirittyneisyyteen'], a: 0, info: 'Delayed Onset Muscle Soreness (DOMS) huipentuu tyypillisesti 24–72 tuntia uuden tai eksentrisesti kuormittavan treenin jälkeen.' },
+    { id: 304, tier: 3, cat: 'Ravinto', q: 'Miksi karkea merisuola on tilavuusmitalla mitaten kevyempää kuin hieno pöytäsuola?', opts: ['Kiteiden väliin jää enemmän ilmaa', 'Se sisältää vähemmän natriumia', 'Siinä on enemmän kosteutta', 'Se on kemiallisesti kevyempi isotooppi'], a: 0, info: 'Suurien kiteiden huonompi pakkaustiheys tekee teelusikallisesta karkeaa suolaa selvästi hienoa suolaa kevyemmän.' },
+    { id: 305, tier: 3, cat: 'Keittiö', q: 'Mikä kananmunan keltuaisen luonnollinen aine auttaa emulgoimaan öljyn ja veden majoneesissa?', opts: ['Lesitiini', 'Kaseiini', 'Pepsiini', 'Gluteeni'], a: 0, info: 'Lesitiini on fosfolipidi, jonka toinen pää sitoutuu veteen ja toinen rasvaan.' },
+    { id: 306, tier: 3, cat: 'Lisäravinteet', q: 'Mikä aminohappo toimii keskeisimpänä signaalina mTOR-reitin ja lihasproteiinisynteesin käynnistämiseen?', opts: ['Leusiini', 'Glysiini', 'Tryptofaani', 'Proliini'], a: 0, info: 'Haaraketjuinen leusiini toimii "kytkimenä", joka käynnistää solujen rakentavan mTORC1-signaloinnin.' },
+    { id: 307, tier: 3, cat: 'Lisäravinteet', q: 'Miksi kreatiinimonohydraatti ei ole välitön piriste ennen yksittäistä treeniä?', opts: ['Vaikutus perustuu lihasten varastojen kyllästämiseen', 'Se estää kofeiinin imeytymisen', 'Se toimii vain yöllä unen aikana', 'Se hajoaa heti mahalaukussa'], a: 0, info: 'Kreatiini nostaa lihasten fosfokreatiinivarastoja säännöllisellä päivittäisellä käytöllä (yleensä 3–5 g/vrk).' },
+    { id: 308, tier: 3, cat: 'Lisäravinteet', q: 'Mitkä kaksi omega-3-rasvahappoa ovat ratkaisevia kalaöljyn laatua ja hintaa vertaillessa?', opts: ['EPA ja DHA', 'ALA ja CLA', 'GLA ja LA', 'BHT ja BHA'], a: 0, info: 'Kokonainen 1000 mg kalaöljykapseli ei sisällä 1000 mg vaikuttavia rasvahappoja; vertaa aina EPA- ja DHA-pitoisuutta.' },
+    { id: 309, tier: 3, cat: 'Kemia', q: 'Mikä alkuaine on tunnus W:n takana, ja sillä on korkein sulamispiste kaikista puhtaista metalleista?', opts: ['Volframi', 'Hopea', 'Titaani', 'Platina'], a: 0, info: 'W tulee nimestä wolfram (tungsten). Sen sulamispiste on noin 3 422 °C.' },
+    { id: 310, tier: 3, cat: 'Tiede', q: 'Mikä on radiohiilen (hiili-14) puoliintumisaika pyöristettynä?', opts: ['5 730 vuotta', '1 200 vuotta', '12 500 vuotta', '50 000 vuotta'], a: 0, info: 'Hiili-14 hajoaa puoleen noin 5 730 vuodessa, joten se soveltuu alle ~50 000 vuoden orgaanisen materiaalin ajoittamiseen.' },
+    { id: 311, tier: 3, cat: 'Tekniikka', q: 'Mikä keskeinen ero on TCP- ja UDP-tietoliikenneprotokollien välillä?', opts: ['TCP varmistaa pakettien perillemenon, UDP ei', 'UDP on hitaampi mutta luotettavampi', 'TCP toimii vain Wi-Fi-verkoissa', 'UDP vaatii aina selaimen'], a: 0, info: 'TCP takaa järjestyksen ja eheyden; UDP minimoi viiveen esim. puhe- ja peliliikenteessä.' },
+    { id: 312, tier: 3, cat: 'Tekniikka', q: 'Mitä WebRTC mahdollistaa selaimissa ilman erillistä keskitettyä pelipalvelinta tiedonsiirtoon?', opts: ['Suoran vertaisverkkoyhteyden (P2P)', 'Pysyvän pilvitietokannan', 'Automaattisen verkkotunnuksen oston', 'Kovalevyn defragmentoinnin'], a: 0, info: 'WebRTC yhdistää selaimet suoraan toisiinsa äänen, videon tai datan siirtoon.' },
+    { id: 313, tier: 3, cat: 'Tekniikka', q: 'Mitä HTTP-tilakoodi 403 tarkoittaa?', opts: ['Pääsy kielletty (Forbidden)', 'Palvelimen sisäinen virhe', 'Pyyntö onnistui', 'Sivu siirtynyt pysyvästi'], a: 0, info: '403 tarkoittaa, että palvelin ymmärsi pyynnön, mutta kieltäytyy myöntämästä pääsyä resurssiin.' },
+    { id: 314, tier: 3, cat: 'Tiedustelu', q: 'Mitä Occamin partaveitsi kehottaa tekemään kahden yhtä hyvin selittävän teorian välillä?', opts: ['Valitsemaan vähemmän oletuksia vaativan', 'Valitsemaan monimutkaisemman teorian', 'Hylkäämään molemmat heti', 'Uskomaan aina ensimmäistä otsikkoa'], a: 0, info: 'Säästäväisyyden periaate: ylimääräisiä, todistamattomia oletuksia ei pidä lisätä ilman hyvää syytä.' },
+    { id: 315, tier: 3, cat: 'Tiedustelu', q: 'Mitä Hanlonin partaveitsi varoittaa tekemästä?', opts: ['Selittämästä pahuudella sitä, mikä johtuu osaamattomuudesta', 'Luottamasta tilastoihin ennen tarinaa', 'Muuttamasta mielipidettä uuden datan vuoksi', 'Käyttämästä liikaa lähteitä'], a: 0, info: '"Älä koskaan oleta pahantahtoisuutta sille, minkä tyhmyys tai huolimattomuus selittää riittävästi."' },
+    { id: 316, tier: 3, cat: 'Tiedustelu', q: 'Mitä kutsutaan vahvistusharhaksi (confirmation bias)?', opts: ['Taipumusta etsiä omaa uskomusta tukevaa tietoa', 'Virhettä muistaa vain vanhimmat luvut', 'Pelkoa tehdä päätös kiireessä', 'Liiallista luottamusta sattumaan'], a: 0, info: 'Vahvistusharha saa meidät painottamaan ennakko-oletukseemme sopivia todisteita ja sivuuttamaan ristiriitaisen datan.' },
+    { id: 317, tier: 3, cat: 'Historia', q: 'Minä vuonna Pohjois-Atlantin liitto (Nato) perustettiin?', opts: ['1949', '1945', '1955', '1961'], a: 0, info: 'Pohjois-Atlantin sopimus allekirjoitettiin Washingtonissa 4. huhtikuuta 1949.' },
+    { id: 318, tier: 3, cat: 'Ihmiskeho', q: 'Mitä sympaattinen hermosto tekee kehossa akuutissa stressitilanteessa?', opts: ['Käynnistää "taistele tai pakene" -reaktion', 'Hidastaa sydämen sykettä uneen', 'Lisää ruoansulatuksen verenkiertoa', 'Laskee veren glukoosia nopeasti'], a: 0, info: 'Sympaattinen hermosto nostaa sykettä, laajentaa keuhkoputkia ja mobilisoi energiaa toimintaan.' },
+
+    // ==================== TIER 4 (18) ====================
+    { id: 401, tier: 4, cat: 'Voima', q: 'Mikä on ATP-fosfokreatiinijärjestelmän keskeinen etu lyhyessä maksimisuorituksessa?', opts: ['Tuottaa energiaa nopeimmin ilman happea', 'Ei lopu koskaan kesken', 'Polttaa pääosin varastorasvaa', 'Laskee veren laktaattia välittömästi'], a: 0, info: 'Fosfaattijärjestelmä tuottaa ATP:tä sekunnin murto-osissa, mutta varastot riittävät huipputeholla vain noin 5–10 sekuntia.' },
+    { id: 402, tier: 4, cat: 'Voima', q: 'Mikä aistinreseptori jänteessä reagoi liialliseen jännitykseen ja suojaa lihasta hillitsemällä supistusta?', opts: ['Golgin jänne-elin', 'Merkelin kiekko', 'Meissnerin keränen', 'Pacinin keränen'], a: 0, info: 'Golgin jänne-elin mittaa jänteen vetojännitystä ja voi tarvittaessa käynnistää suojaavan relaksaatiorefleksin.' },
+    { id: 403, tier: 4, cat: 'Voima', q: 'Mitä fysiologista tarkoitusta Valsalvan manööveri palvelee raskaassa kyykyssä tai vedossa?', opts: ['Nostaa vatsaontelon painetta selkärangan tueksi', 'Laskee sydämen sykettä noston aikana', 'Poistaa maitohapon lihaksista', 'Venyyttää takareisiä aktiivisesti'], a: 0, info: 'Uloshengitys suljettua äänirakoa vasten luo vahvan keskivartalopaineen, joka stabiloi rangan raskaassa kuormassa.' },
+    { id: 404, tier: 4, cat: 'Voima', q: 'Mitä lantion taaksekallistus (posterior pelvic tilt) tekee lantionnoston yläasennossa?', opts: ['Lukitsee pakaran supistuksen ja ehkäisee alaselän yliojennusta', 'Siirtää kuorman pelkästään etureisille', 'Lisää lannerangan notkoa tarkoituksella', 'Vapauttaa vatsapaineen kokonaan'], a: 0, info: 'Häpyluun vetäminen kevyesti kohti rintaa varmistaa, että loppuojennus tulee puhtaasti lonkasta eikä alaselästä.' },
+    { id: 405, tier: 4, cat: 'Ihmiskeho', q: 'Mitkä solut rakentavat uutta luukudosta luun uudismuodostuksessa (remodellaatio)?', opts: ['Osteoblastit', 'Osteoklastit', 'Kondrosyytit', 'Hepatosyytit'], a: 0, info: 'Osteoblastit rakentavat uutta luumatriksia, kun taas osteoklastit hajottavat vanhaa luukudosta.' },
+    { id: 406, tier: 4, cat: 'Ihmiskeho', q: 'Mikä lihassolutyyppi on erikoistunut erityisesti pitkäkestoiseen aerobiseen kestävyyteen?', opts: ['Tyypin I (hitaat)', 'Tyypin IIb (nopeat)', 'Tyypin IIx', 'Keskushermosolutyypit'], a: 0, info: 'Tyypin I soluissa on runsaasti mitokondrioita ja hiussuonia, joten ne väsyvät hitaasti.' },
+    { id: 407, tier: 4, cat: 'Lisäravinteet', q: 'Miksi magnesiumbisglysinaatti on monille vatsaystävällisempi kuin magnesiumoksidi?', opts: ['Glysiinikelaatti imeytyy paremmin eikä vedä vettä suoleen yhtä voimakkaasti', 'Oksidi on myrkyllistä pieninäkin annoksina', 'Bisglysinaatti ei sisällä alkuaine-magnesiumia', 'Oksidi imeytyy liian nopeasti vereen'], a: 0, info: 'Heikosti imeytyvä magnesiumoksidi jää suoleen ja toimii osmoottisena laksatiivina; bisglysinaatti siedetään yleensä paremmin.' },
+    { id: 408, tier: 4, cat: 'Lisäravinteet', q: 'Mikä vitamiini on välttämätön kofaktori kollageenisynteesin hydroksylaatiovaiheessa?', opts: ['C-vitamiini', 'E-vitamiini', 'B1-vitamiini', 'A-vitamiini'], a: 0, info: 'Ilman C-vitamiinia keho ei pysty muodostamaan vakaata kollageenirakennetta (historiallisena ääriesimerkkinä keripukki).' },
+    { id: 409, tier: 4, cat: 'Keittiö', q: 'Miksi etikka kannattaa lisätä ruskeaan kastikkeeseen vasta jauhojen ruskistamisen jälkeen?', opts: ['Happo estää jauhoja ruskistumasta ja turvottaa ne tahnaksi', 'Happo tuhoaa padan pohjan valuraudan', 'Etikka kiehuu pois vasta tunnissa', 'Happo poistaa kaiken suolan maun'], a: 0, info: 'Kun jauhot paahdetaan ensin rasvassa, etikka ensimmäisen vesitilkan kanssa irrottaa pohjan maut ilman paakkuja.' },
+    { id: 410, tier: 4, cat: 'Tiedustelu', q: 'Kuka matemaatikko tunnetaan toisen maailmansodan lentokoneiden luodinreikäanalyysista (selviytymisharha)?', opts: ['Abraham Wald', 'Alan Turing', 'John von Neumann', 'Claude Shannon'], a: 0, info: 'Wald ymmärsi, että panssarointia piti lisätä kohtiin, joissa palanneissa koneissa EI ollut reikiä.' },
+    { id: 411, tier: 4, cat: 'Tiedustelu', q: 'Mitä tarkoittaa Dunning–Kruger-vaikutus?', opts: ['Heikon osaamisen omaava yliarvioi taitonsa', 'Asiantuntija unohtaa perustiedot', 'Ryhmäpaine parantaa tarkkuutta aina', 'Ensimmäinen vaikutelma on aina oikea'], a: 0, info: 'Kognitiivinen harha, jossa tiedon puute estää myös oman osaamattomuuden tunnistamisen.' },
+    { id: 412, tier: 4, cat: 'Tiedustelu', q: 'Mitä kaksoissokkokokeessa (double-blind) salataan sekä koehenkilöltä että tutkijalta?', opts: ['Kuka saa vaikuttavaa ainetta ja kuka lumetta', 'Tutkimuksen rahoittajan nimi ikuisesti', 'Koehenkilön ikä ja paino', 'Tulosten tilastollinen keskiarvo'], a: 0, info: 'Kaksoissokkoasetelma minimoi sekä lumelääkevaikutuksen että tutkijan odotusharhan.' },
+    { id: 413, tier: 4, cat: 'Historia', q: 'Minä vuonna solmittiin kolmikymmenvuotisen sodan päättänyt Westfalenin rauha?', opts: ['1648', '1618', '1721', '1555'], a: 0, info: 'Westfalenin rauha (1648) loi pohjan nykyaikaiselle valtioiden suvereniteettikäsitteelle Euroopassa.' },
+    { id: 414, tier: 4, cat: 'Tekniikka', q: 'Kuinka monta bittiä pitkä on SHA-256-salauksen tuottama tiiviste (hash)?', opts: ['256 bittiä', '128 bittiä', '512 bittiä', '64 bittiä'], a: 0, info: 'SHA-256 tuottaa kiinteän 256-bittisen (64 heksadesimaalimerkin) yksisuuntaisen sormenjäljen syötteestä.' },
+    { id: 415, tier: 4, cat: 'Tekniikka', q: 'Mitä HTTP-virhekoodi 500 kuvaa?', opts: ['Palvelimen sisäinen virhe', 'Selaimen välimuisti täynnä', 'Väärä salasana syötetty', 'Yhteys on liian hidas'], a: 0, info: '500 Internal Server Error on yleiskoodi palvelinpuolen odottamattomalle virhetilanteelle.' },
+    { id: 416, tier: 4, cat: 'Tiedustelu', q: 'Mitä tarkoitetaan peruslinjavirheellä (base rate fallacy)?', opts: ['Yleisen lähtötodennäköisyyden sivuuttamista yksittäisen tiedon takia', 'Laskuvirhettä prosenttiyksiköissä', 'Ylimääräistä otoskokoa gallupissa', 'Aineiston tallennuksen unohtumista'], a: 0, info: 'Harha syntyy, kun elävä yksittäistieto saa meidät unohtamaan, kuinka harvinainen tai yleinen ilmiö lähtökohtaisesti on.' },
+    { id: 417, tier: 4, cat: 'Voima', q: 'Mitä hyötyä peukalolukosta (hook grip) on raskaissa vedoissa ja painonnostossa?', opts: ['Estää tangon pyörimisen ilman ranteiden kiertymistä', 'Korvaa vetoremmit täysin kivutta', 'Lisää hauiksen venytystä', 'Keventää tankoa fysiologisesti'], a: 0, info: 'Peukalo jää etu- ja keskisormen alle lukkoon, mikä tekee otteesta myötäotteessa erittäin pitävän.' },
+    { id: 418, tier: 4, cat: 'Ihmiskeho', q: 'Missä rauhasessa tuotetaan ja varastoidaan pääosin elimistön stressihormoni kortisoli?', opts: ['Lisämunuaisen kuorikerroksessa', 'Kilpirauhasessa', 'Aivolisäkkeen takalohkossa', 'Haiman saarekkeissa'], a: 0, info: 'Kortisoli on glukokortikoidi, jota erittyy lisämunuaiskuorelta HPA-akselin ohjaamana.' },
+
+    // ==================== TIER 5 (18) ====================
+    { id: 501, tier: 5, cat: 'Tiedustelu', q: 'Mitä venäläisen sotilasdoktriinin käsite "maskirovka" ensisijaisesti tarkoittaa?', opts: ['Järjestelmällistä harhauttamista, naamiointia ja totuuden hämärtämistä', 'Pelkkää panssarivaunujen talviväritystä', 'Rannikkotykistön tulikomentoa', 'Logistiikkajunan varaosaluetteloa'], a: 0, info: 'Maskirovka kattaa naamioinnin lisäksi valemaalit, disinformaation ja vastustajan päätöksenteon harhaanjohtamisen.' },
+    { id: 502, tier: 5, cat: 'Tiedustelu', q: 'Mitä "chain of custody" (todisteketju) tarkoittaa forensisessa ja tieteellisessä tutkinnassa?', opts: ['Katkeamatonta dokumentointia näytteen hallussapidosta ja käsittelystä', 'Syyttäjän määräämää tutkintavankeuden kestoa', 'Satelliittikuvien aikasarjaa', 'DNA-näytteen hintalaskelmaa'], a: 0, info: 'Ilman luotettavaa todisteketjua ei voida osoittaa, ettei näyte ole saastunut tai vaihtunut matkan varrella.' },
+    { id: 503, tier: 5, cat: 'Lisäravinteet', q: 'Minkä proteiinin K2-vitamiini (esim. MK-7) aktivoi edistääkseen kalsiumin sitoutumista luustoon?', opts: ['Osteokalsiinin', 'Kreatiinikinaasin', 'Myoglobiinin', 'Fibrinogeenin'], a: 0, info: 'K2-vitamiini karboksyloi osteokalsiinia ja MGP-proteiinia, jotka ohjaavat kalsiumin oikeisiin kudoksiin.' },
+    { id: 504, tier: 5, cat: 'Lisäravinteet', q: 'Miksi kalaöljyissä rTG-muoto (uudelleenesteröity triglyseridi) erottuu etyyliesterimuodosta?', opts: ['Muistuttaa luonnollista rasvaa ja imeytyy usein tehokkaammin', 'Sisältää nolla kaloria', 'On syntetisoitu pelkästä vedestä', 'Ei hapetu koskaan valossa'], a: 0, info: 'Useissa vertailuissa rTG-muotoiset omega-3-valmisteet ovat näyttäneet paremman hyötyosuuden kuin etyyliesterit.' },
+    { id: 505, tier: 5, cat: 'Ihmiskeho', q: 'Missä sijaitsee ihmiskehon ATP-syntaasi-entsyymi, joka tuottaa suurimman osan solun ATP:stä?', opts: ['Mitokondrion sisäkalvolla', 'Solukalvon ulkopinnalla', 'Tumakotelossa', 'Lysosomin nesteessä'], a: 0, info: 'Oksidatiivisessa fosforylaatiossa protonigradientti pyörittää mitokondrion sisäkalvon ATP-syntaasia.' },
+    { id: 506, tier: 5, cat: 'Voima', q: 'Mikä mekaaninen ilmiö selittää, miksi faskia ja jänne toimivat "jousena" nopeissa suunnanmuutoksissa?', opts: ['Venymis–lyhenemissykli (SSC)', 'Osmoottinen turgor', 'Bernoullin laki', 'Keskihakuinen kiihtyvyys'], a: 0, info: 'Stretch-Shortening Cycle (SSC) varastoi elastista energiaa eksentrisessä vaiheessa ja vapauttaa sen konsentrisessa.' },
+    { id: 507, tier: 5, cat: 'Voima', q: 'Miksi lattialla tehtävä lantionnosto (floor glute bridge) siirtää painopisteen suoraan loppuojennukseen?', opts: ['Lähtökulmassa lonkka on jo lähes ojennettuna ilman pitkää ala-asentoa', 'Se estää pakaran aktivoitumisen alussa', 'Se vaatii pidemmän vipuvarsien venytyksen', 'Se poistaa painovoiman vaikutuksen'], a: 0, info: 'Täysikokoisilla kiekoilla selän ollessa lattiassa lantiota tarvitsee nostaa vain ~10–15 cm täyteen supistukseen.' },
+    { id: 508, tier: 5, cat: 'Fysiikka', q: 'Mikä on tarkka määritelty arvo valon nopeudelle tyhjiössä metreissä sekunnissa?', opts: ['299 792 458 m/s', '300 000 000 m/s', '298 412 100 m/s', '299 120 458 m/s'], a: 0, info: 'Metri määritellään SI-järjestelmässä suoraan tämän vakion kautta.' },
+    { id: 509, tier: 5, cat: 'Kemia', q: 'Kuinka monta stabiilia isotooppia on vedyn yleisimmän muodon (protium) ytimessä neutronien osalta?', opts: ['0 neutronia', '1 neutroni', '2 neutronia', '3 neutronia'], a: 0, info: 'Tavallisin vety (¹H) koostuu pelkästään yhdestä protonista; deuteriumilla on 1 neutroni ja tritiumilla 2.' },
+    { id: 510, tier: 5, cat: 'Tekniikka', q: 'Mitä tarkoitetaan STUN-palvelimella WebRTC-vertaisverkkoyhteydessä?', opts: ['Auttaa selainta selvittämään oman julkisen IP-osoitteensa NAT:n takaa', 'Tallentaa koko pelihistorian ikuisesti', 'Pakkaa HTML-tiedoston koon puoleen', 'Luodaan uusia salasanoja käyttäjille'], a: 0, info: 'Session Traversal Utilities for NAT (STUN) mahdollistaa suoran P2P-yhteyden reitittimien läpi.' },
+    { id: 511, tier: 5, cat: 'Tekniikka', q: 'Kuinka monta eri tilaa on mahdollista esittää SHA-256-tiivisteellä teoreettisesti?', opts: ['2^256', '256^2', '256!', '10^256'], a: 0, info: '256 bittiä antaa 2^256 mahdollista yhdistelmää — enemmän kuin havaittavassa maailmankaikkeudessa on atomeja.' },
+    { id: 512, tier: 5, cat: 'Tiede', q: 'Mikä tekijä voi vääristää orgaanisen hartsin radiohiiliajoitusta (C14) näyttämään todellista vanhemmalta?', opts: ['Vanhaa hiiltä sisältävä kalkkikivi tai fossiilinen jäämä näytteessä', 'Liiallinen ilmankosteus mittaushetkellä', 'Näytteen säilytys muovipussissa', 'Auringonvalo kuljetuksen aikana'], a: 0, info: 'Ns. "vanha hiili" laimentaa C14-osuutta ja voi tuottaa näytteelle tuhansia vuosia todellista vanhemman iän.' },
+    { id: 513, tier: 5, cat: 'Tiedustelu', q: 'Mikä ero on induktiivisella ja deduktiivisella päättelyllä?', opts: ['Deduktio johtaa yleisestä yksittäiseen, induktio yksittäisestä yleiseen', 'Induktio on aina 100 % varmaa', 'Deduktio perustuu pelkkään tunteeseen', 'Käsitteet ovat täysin samoja'], a: 0, info: 'Jos premissit pitävät paikkansa, deduktiivinen päätelmä on välttämättä tosi; induktio on todennäköisyyteen perustuva.' },
+    { id: 514, tier: 5, cat: 'Ihmiskeho', q: 'Mikä fysiologinen mekanismi selittää painon nopean nousun hiilihydraattitankkauksen jälkeen?', opts: ['1 g glykogeenia sitoo noin 3 g vettä', '1 g hiilihydraattia muuttuu 3 g rasvaksi', 'Sydän hidastaa nestekiertoa 300 %', 'Munuaiset sulkeutuvat tilapäisesti'], a: 0, info: 'Lihas- ja maksaglykogeeni sitoo runsaasti nestettä, joten äkillinen painonnousu ei ole rasvakudosta.' },
+    { id: 515, tier: 5, cat: 'Voima', q: 'Mitä tarkoittaa sarjan RIR (Reps In Reserve) -arvo 2?', opts: ['Sarjassa olisi voinut tehdä vielä 2 puhdasta toistoa', 'Sarjassa oli 2 ylimääräistä taukoa', 'Paino on 2 kg kevyempi kuin viimeksi', 'Liikerata oli 2 cm vajaampi'], a: 0, info: 'RIR mittaa sarjan läheisyyttä uupumukseen: RIR 0 = täysi uupumus, RIR 2 = kaksi toistoa varastossa.' },
+    { id: 516, tier: 5, cat: 'Kemia', q: 'Mikä alkuaineen alumiini (Al) sulamispiste on pyöristettynä normaali-ilmanpaineessa?', opts: ['Noin 660 °C', 'Noin 1 538 °C', 'Noin 232 °C', 'Noin 1 085 °C'], a: 0, info: 'Alumiini sulaa noin 660 °C:ssa — selvästi alempana kuin kupari (1 085 °C) tai rauta (1 538 °C).' },
+    { id: 517, tier: 5, cat: 'Historia', q: 'Mikä on maailman vanhimpana säilyneenä sankarieepoksena tunnettu mesopotamialainen teksti?', opts: ['Gilgameš-eepos', 'Ilias', 'Mahabharata', 'Beowulf'], a: 0, info: 'Gilgameš-eepoksen varhaisimmat sumerilaiset runot ajoittuvat yli 4 000 vuoden taakse ja se tunnetaan erityisesti akkadinkielisiltä savitauluilta.' },
+    { id: 518, tier: 5, cat: 'Ihmiskeho', q: 'Mikä on nimeltään se lihassolujen välinen sidekudosverkosto, joka ympäröi ja yhdistää lihaksia?', opts: ['Faskia', 'Myeliini', 'Kitiini', 'Kolloidi'], a: 0, info: 'Faskia (peitinkalvo) jakaa voimia lihasten välillä ja antaa kudoksille rakenteellista tukea.' }
+  ];
+
+  /* =====================================================================
+     SEEDED PRNG & HELSINKI DATE HELPERS
+     ===================================================================== */
+  function getHelsinkiDateStr() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Helsinki',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year').value;
+      const m = parts.find(p => p.type === 'month').value;
+      const d = parts.find(p => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    } catch (e) {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  function formatDateFI(iso) {
+    const [y, m, d] = iso.split('-');
+    return `${parseInt(d, 10)}.${parseInt(m, 10)}.${y}`;
+  }
+
+  function getDayNumber(iso) {
+    const [y1, m1, d1] = DAILY_EPOCH.split('-').map(Number);
+    const [y2, m2, d2] = iso.split('-').map(Number);
+    const diff = Math.floor((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+    return Math.max(1, diff + 1);
+  }
+
+  function hashStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffleWithRng(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function fmtEur(n) {
+    return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`;
+  }
+
+  /* =====================================================================
+     STORAGE & SETTINGS
+     ===================================================================== */
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          played: parsed.played || 0,
+          wins: parsed.wins || 0,
+          best: parsed.best || 0,
+          totalWon: parsed.totalWon || 0,
+          dailyStreak: parsed.dailyStreak || 0,
+          lastDailyDate: parsed.lastDailyDate || null,
+          lastDailySummary: parsed.lastDailySummary || null,
+          muted: Boolean(parsed.muted),
+          lockConfirm: parsed.lockConfirm !== undefined ? Boolean(parsed.lockConfirm) : true,
+          timerSec: [0, 30, 45].includes(parsed.timerSec) ? parsed.timerSec : 0
+        };
+      }
+    } catch (e) {}
+    return {
+      played: 0, wins: 0, best: 0, totalWon: 0,
+      dailyStreak: 0, lastDailyDate: null, lastDailySummary: null,
+      muted: false, lockConfirm: true, timerSec: 0
+    };
+  }
+
+  function saveStore() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  let store = loadStore();
+
+  /* =====================================================================
+     WEB AUDIO API SOUND ENGINE
+     ===================================================================== */
+  const sfx = {
+    ctx: null,
+    droneOsc: null,
+    droneGain: null,
+    ensure() {
+      if (store.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    },
+    stopDrone() {
+      if (this.droneGain && this.ctx) {
+        try {
+          this.droneGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.12);
+        } catch (e) {}
+      }
+    },
+    updateDrone(qIdx, active) {
+      const ctx = this.ensure();
+      if (!ctx || store.muted || !active) {
+        this.stopDrone();
+        return;
+      }
+      if (!this.droneOsc) {
+        this.droneOsc = ctx.createOscillator();
+        this.droneGain = ctx.createGain();
+        this.droneOsc.type = 'sine';
+        this.droneOsc.frequency.value = 58;
+        this.droneGain.gain.value = 0.0001;
+        this.droneOsc.connect(this.droneGain);
+        this.droneGain.connect(ctx.destination);
+        this.droneOsc.start();
+      }
+      const freq = qIdx >= 10 ? 73.42 : (qIdx >= 5 ? 65.41 : 55.0);
+      const vol = qIdx >= 10 ? 0.032 : (qIdx >= 5 ? 0.024 : 0.016);
+      this.droneOsc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.4);
+      this.droneGain.gain.setTargetAtTime(vol, ctx.currentTime, 0.4);
+    },
+    tone(freq, dur, type = 'triangle', vol = 0.09, delay = 0) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    },
+    select() {
+      this.tone(520, 0.08, 'sine', 0.06);
+    },
+    lock() {
+      this.tone(240, 0.22, 'triangle', 0.11, 0);
+      this.tone(196, 0.35, 'sawtooth', 0.05, 0.04);
+    },
+    correct(qIdx) {
+      if (qIdx === 14) {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          this.tone(f, 0.65, 'triangle', 0.12, i * 0.08);
+        });
+      } else if (qIdx === 4 || qIdx === 9) {
+        [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+          this.tone(f, 0.45, 'triangle', 0.11, i * 0.07);
+        });
+      } else {
+        this.tone(523.25, 0.22, 'triangle', 0.09, 0);
+        this.tone(659.25, 0.3, 'triangle', 0.1, 0.07);
+      }
+    },
+    wrong() {
+      this.tone(185, 0.42, 'sawtooth', 0.11, 0);
+      this.tone(130.8, 0.65, 'sawtooth', 0.12, 0.12);
+    },
+    fifty() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(980, t);
+      o.frequency.exponentialRampToValueAtTime(160, t + 0.28);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.32);
+    },
+    audience() {
+      this.tone(440, 0.08, 'sine', 0.07, 0);
+      this.tone(587.3, 0.12, 'sine', 0.07, 0.09);
+    },
+    phone() {
+      this.tone(660, 0.14, 'sine', 0.07, 0);
+      this.tone(880, 0.14, 'sine', 0.07, 0.18);
+      this.tone(660, 0.12, 'sine', 0.06, 0.36);
+    },
+    swap() {
+      this.tone(330, 0.12, 'triangle', 0.08, 0);
+      this.tone(494, 0.16, 'triangle', 0.08, 0.08);
+    },
+    walk() {
+      this.tone(392, 0.22, 'triangle', 0.09, 0);
+      this.tone(523.25, 0.32, 'triangle', 0.09, 0.12);
+    }
+  };
+
+  /* =====================================================================
+     GAME STATE
+     ===================================================================== */
+  let state = {
+    screen: 'start', // start | game | end
+    mode: 'normal',  // normal | daily
+    dateStr: getHelsinkiDateStr(),
+    rng: Math.random,
+    deck: [],        // 15 question objects
+    qIdx: 0,
+    phase: 'choose', // choose | pending | suspense | revealed
+    currentOpts: [], // shuffled [{ text, isCorrect, eliminated }]
+    pendingIdx: null,
+    selectedIdx: null,
+    eliminated: [],
+    lifelines: { fifty: false, audience: false, analyst: false, swap: false },
+    path: [],        // emoji array
+    timerLeft: 0,
+    timerId: null,
+    suspenseId: null,
+    typewriterId: null,
+    endReason: null, // won | wrong | walk | timeout
+    wonSum: 0,
+    analystIdx: 0
+  };
+
+  const el = id => document.getElementById(id);
+
+  /* =====================================================================
+     UI HELPERS & TOAST
+     ===================================================================== */
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = el('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function spawnParticles(color = '#34d399', count = 26) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight * 0.42;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = `${cx}px`;
+      p.style.top = `${cy}px`;
+      p.style.background = i % 3 === 0 ? '#ffd966' : color;
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+      const dist = 70 + Math.random() * 190;
+      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1050);
+    }
+  }
+
+  function openModal(id) { el(id).classList.remove('hidden'); }
+  function closeModal(id) {
+    el(id).classList.add('hidden');
+    if (id === 'analystModal' && state.typewriterId) {
+      clearInterval(state.typewriterId);
+      state.typewriterId = null;
+    }
+  }
+
+  function openLadderDrawer() {
+    renderLadder('mobileLadder');
+    openModal('ladderModal');
+  }
+
+  function toggleMute() {
+    store.muted = !store.muted;
+    saveStore();
+    if (store.muted) sfx.stopDrone();
+    else if (state.screen === 'game') sfx.updateDrone(state.qIdx, true);
+    renderSettings();
+    showToast(store.muted ? 'Äänet mykistetty' : 'Äänitehosteet päällä');
+  }
+
+  function toggleLockConfirm() {
+    store.lockConfirm = !store.lockConfirm;
+    saveStore();
+    renderSettings();
+  }
+
+  function cycleTimerSetting() {
+    const order = [0, 30, 45];
+    const next = order[(order.indexOf(store.timerSec) + 1) % order.length];
+    store.timerSec = next;
+    saveStore();
+    renderSettings();
+  }
+
+  function renderSettings() {
+    el('optLockConfirm').textContent = store.lockConfirm ? 'PÄÄLLÄ (Discord)' : 'POIS (Välitön)';
+    el('optLockConfirm').classList.toggle('off', !store.lockConfirm);
+
+    el('optTimer').textContent = store.timerSec === 0 ? 'POIS' : `${store.timerSec} s`;
+
+    el('optSound').textContent = store.muted ? 'POIS' : 'PÄÄLLÄ';
+    el('optSound').classList.toggle('off', store.muted);
+    el('btnMuteTop').textContent = store.muted ? '🔇 MYKKÄ' : '🔊 ÄÄNI';
+  }
+
+  function renderStartStats() {
+    const today = getHelsinkiDateStr();
+    const dNum = String(getDayNumber(today)).padStart(3, '0');
+    el('dailyLabel').textContent = `PÄIVÄN HAASTE #${dNum}`;
+    const doneToday = store.lastDailyDate === today && store.lastDailySummary;
+    el('dailyStatusTag').textContent = doneToday ? 'PELATTU TÄNÄÄN' : 'PELATTAVISSA';
+
+    el('stPlayed').textContent = store.played;
+    el('stStreak').textContent = store.dailyStreak;
+    el('stBest').textContent = fmtEur(store.best);
+    el('stWins').textContent = store.wins;
+    el('stTotal').textContent = fmtEur(store.totalWon);
+    renderSettings();
+  }
+
+  function showScreen(name) {
+    state.screen = name;
+    el('startScreen').classList.toggle('hidden', name !== 'start');
+    el('gameScreen').classList.toggle('hidden', name !== 'game');
+    el('endScreen').classList.toggle('hidden', name !== 'end');
+    el('mobileHud').classList.toggle('hidden', name !== 'game');
+    el('btnHomeTop').classList.toggle('hidden', name === 'start');
+    el('btnLadderDrawer').classList.toggle('hidden', name !== 'game');
+  }
+
+  function confirmReturnHome() {
+    if (state.screen === 'game') {
+      if (state.qIdx > 0 && state.phase !== 'revealed') {
+        openWalkAwayModal();
+        return;
+      }
+    }
+    goHome();
+  }
+
+  function goHome() {
+    clearTimers();
+    sfx.stopDrone();
+    renderStartStats();
+    showScreen('start');
+  }
+
+  function clearTimers() {
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+    if (state.suspenseId) { clearTimeout(state.suspenseId); state.suspenseId = null; }
+    if (state.typewriterId) { clearInterval(state.typewriterId); state.typewriterId = null; }
+  }
+
+  /* =====================================================================
+     BUILD 15-QUESTION DECK (3 FROM EACH TIER 1..5)
+     ===================================================================== */
+  function buildDeck(mode, dateStr) {
+    const rng = mode === 'daily'
+      ? mulberry32(hashStr(`NOUX-MILJ-${dateStr}`))
+      : mulberry32(hashStr(`${Date.now()}-${Math.random()}`));
+    const deck = [];
+    for (let t = 1; t <= 5; t++) {
+      const pool = QUESTIONS.filter(q => q.tier === t);
+      const picked = shuffleWithRng(pool, rng).slice(0, 3);
+      deck.push(...picked);
+    }
+    return { deck, rng };
+  }
+
+  function getSafeSum(qIdx) {
+    if (qIdx >= 10) return LADDER[9]; // 32 000 €
+    if (qIdx >= 5) return LADDER[4];  // 1 000 €
+    return 0;
+  }
+
+  function getCurrentEarned(qIdx) {
+    return qIdx > 0 ? LADDER[qIdx - 1] : 0;
+  }
+
+  /* =====================================================================
+     START GAME
+     ===================================================================== */
+  function startGame(mode) {
+    sfx.ensure();
+    const today = getHelsinkiDateStr();
+
+    // If Daily Challenge already played today, show its summary card directly
+    if (mode === 'daily' && store.lastDailyDate === today && store.lastDailySummary) {
+      showSavedDailyEnd(store.lastDailySummary);
+      return;
+    }
+
+    clearTimers();
+    const built = buildDeck(mode, today);
+    state = {
+      screen: 'game',
+      mode,
+      dateStr: today,
+      rng: built.rng,
+      deck: built.deck,
+      qIdx: 0,
+      phase: 'choose',
+      currentOpts: [],
+      pendingIdx: null,
+      selectedIdx: null,
+      eliminated: [],
+      lifelines: { fifty: false, audience: false, analyst: false, swap: false },
+      path: [],
+      timerLeft: store.timerSec,
+      timerId: null,
+      suspenseId: null,
+      typewriterId: null,
+      endReason: null,
+      wonSum: 0,
+      analystIdx: Math.floor(built.rng() * ANALYSTS.length)
+    };
+
+    showScreen('game');
+    loadQuestion();
+  }
+
+  function showSavedDailyEnd(summary) {
+    el('endBadge').textContent = `PÄIVÄN HAASTE #${String(summary.dayNum).padStart(3, '0')} · PELATTU TÄNÄÄN`;
+    el('endHeadline').textContent = summary.reason === 'won' ? 'MILJONÄÄRI!' : (summary.reason === 'walk' ? 'RAHAT TALTEEN' : 'PELI PÄÄTTYI');
+    el('endSum').textContent = fmtEur(summary.sum);
+    el('endRank').textContent = getRankTitle(summary.sum);
+    el('endPath').textContent = summary.path;
+    el('sharePreview').textContent = summary.report;
+    state.lastShareText = summary.report;
+    showScreen('end');
+  }
+
+  /* =====================================================================
+     LOAD & RENDER QUESTION
+     ===================================================================== */
+  function loadQuestion() {
+    clearTimers();
+    const q = state.deck[state.qIdx];
+    const order = shuffleWithRng([0, 1, 2, 3], state.rng);
+    state.currentOpts = order.map(origIdx => ({
+      text: q.opts[origIdx],
+      isCorrect: origIdx === q.a,
+      eliminated: false
+    }));
+    state.phase = 'choose';
+    state.pendingIdx = null;
+    state.selectedIdx = null;
+    state.eliminated = [];
+
+    el('questionText').textContent = q.q;
+    el('tierBadge').textContent = `KYSYMYS ${state.qIdx + 1} / 15 · TASO ${q.tier} · ${q.cat.toUpperCase()}`;
+    el('prizeBadge').textContent = `PANOS: ${fmtEur(LADDER[state.qIdx])}`;
+
+    el('lockBar').classList.add('hidden');
+    el('debriefBox').classList.add('hidden');
+
+    renderHud();
+    renderAnswers();
+    renderLifelines();
+    renderLadder('desktopLadder');
+    sfx.updateDrone(state.qIdx, true);
+
+    startQuestionTimer();
+  }
+
+  function startQuestionTimer() {
+    const wrap = el('timerWrap');
+    const bar = el('timerBar');
+    const dTxt = el('desktopTimerText');
+    const mTxt = el('mHudTimer');
+
+    if (store.timerSec <= 0) {
+      wrap.classList.add('hidden');
+      dTxt.classList.add('hidden');
+      mTxt.classList.add('hidden');
+      return;
+    }
+    state.timerLeft = store.timerSec;
+    wrap.classList.remove('hidden');
+    dTxt.classList.remove('hidden');
+    mTxt.classList.remove('hidden');
+    updateTimerUI();
+
+    state.timerId = setInterval(() => {
+      if (state.phase === 'suspense' || state.phase === 'revealed') {
+        clearInterval(state.timerId);
+        state.timerId = null;
+        return;
+      }
+      state.timerLeft -= 0.2;
+      if (state.timerLeft <= 0) {
+        state.timerLeft = 0;
+        clearInterval(state.timerId);
+        state.timerId = null;
+        handleTimeout();
+      }
+      updateTimerUI();
+    }, 200);
+  }
+
+  function updateTimerUI() {
+    const pct = store.timerSec > 0 ? Math.max(0, (state.timerLeft / store.timerSec) * 100) : 0;
+    const bar = el('timerBar');
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle('warn', state.timerLeft <= 8);
+    const secs = `${Math.ceil(state.timerLeft)} s`;
+    el('desktopTimerText').textContent = secs;
+    el('mHudTimer').textContent = secs;
+  }
+
+  function renderHud() {
+    const earned = getCurrentEarned(state.qIdx);
+    const safe = getSafeSum(state.qIdx);
+    el('mHudQ').textContent = `KYSYMYS ${state.qIdx + 1}/15`;
+    el('mHudSum').textContent = fmtEur(earned);
+    el('mHudSafe').textContent = `TURVA: ${fmtEur(safe)}`;
+
+    const canWalk = state.qIdx > 0 && state.phase !== 'revealed' && state.phase !== 'suspense';
+    const wLabel = `OTA RAHAT & LOPETA (${fmtEur(earned)})`;
+    ['btnWalkDesktop', 'btnWalkMobile'].forEach(id => {
+      const b = el(id);
+      b.disabled = !canWalk;
+      b.textContent = wLabel;
+    });
+  }
+
+  function renderAnswers() {
+    const grid = el('answersGrid');
+    grid.innerHTML = '';
+    state.currentOpts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'answer-btn';
+      btn.dataset.idx = String(i);
+      if (opt.eliminated) btn.classList.add('eliminated');
+      if (state.phase === 'pending' && state.pendingIdx === i) btn.classList.add('pending');
+      if (state.phase === 'suspense' && state.selectedIdx === i) btn.classList.add('locked');
+
+      if (state.phase === 'revealed') {
+        const pickedRight = state.selectedIdx !== null && state.currentOpts[state.selectedIdx]?.isCorrect;
+        if (opt.isCorrect) {
+          btn.classList.add('correct');
+          if (!pickedRight) btn.classList.add('flash-correct');
+        } else if (state.selectedIdx === i) {
+          btn.classList.add('wrong');
+        }
+      }
+
+      btn.disabled = opt.eliminated || state.phase === 'suspense' || state.phase === 'revealed';
+      btn.innerHTML = `
+        <div class="lozenge-row">
+          <div class="connector-line"></div>
+          <div class="lozenge-frame">
+            <div class="lozenge-inner">
+              <span class="opt-letter">${LETTERS[i]}:</span>
+              <span class="opt-text">${opt.text}</span>
+            </div>
+          </div>
+          <div class="connector-line right"></div>
+        </div>
+      `;
+      btn.onclick = () => onSelectOption(i);
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderLadder(targetId) {
+    const ul = el(targetId);
+    ul.innerHTML = '';
+    for (let i = LADDER.length - 1; i >= 0; i--) {
+      const li = document.createElement('li');
+      li.className = 'ladder-row';
+      if (SAFE_INDEXES.includes(i)) li.classList.add('safe');
+      if (i === 14) li.classList.add('top-prize');
+      if (i < state.qIdx) li.classList.add('passed');
+      if (i === state.qIdx && state.screen === 'game') li.classList.add('current');
+      li.innerHTML = `<span class="ladder-idx">${i + 1}</span><span>${fmtEur(LADDER[i])}</span>`;
+      ul.appendChild(li);
+    }
+  }
+
+  function renderLifelines() {
+    const swapUnlocked = state.qIdx >= 5;
+    const lockedByPhase = state.phase === 'suspense' || state.phase === 'revealed';
+    const items = [
+      { key: 'fifty', label: '50:50', sub: 'Poista 2', disabled: state.lifelines.fifty || lockedByPhase },
+      { key: 'audience', label: 'Yleisö', sub: 'Discord-kysely', disabled: state.lifelines.audience || lockedByPhase },
+      { key: 'analyst', label: 'Kaveri', sub: 'Analyytikko', disabled: state.lifelines.analyst || lockedByPhase },
+      { key: 'swap', label: 'Vaihto', sub: swapUnlocked ? 'Vaihda kysymys' : 'Aukeaa 1 000 €', disabled: !swapUnlocked || state.lifelines.swap || lockedByPhase }
+    ];
+
+    ['desktopLifelines', 'mobileLifelines'].forEach(containerId => {
+      const box = el(containerId);
+      box.innerHTML = '';
+      items.forEach(it => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lifeline-btn';
+        if (state.lifelines[it.key]) b.classList.add('used');
+        b.disabled = it.disabled;
+        b.innerHTML = `<span>${it.label}</span><span class="lifeline-sub">${it.sub}</span>`;
+        b.onclick = () => useLifeline(it.key);
+        box.appendChild(b);
+      });
+    });
+  }
+
+  /* =====================================================================
+     ANSWER SELECTION, LOCK-IN & SUSPENSE REVEAL
+     ===================================================================== */
+  function onSelectOption(idx) {
+    if (state.phase !== 'choose' && state.phase !== 'pending') return;
+    if (state.currentOpts[idx]?.eliminated) return;
+    sfx.select();
+
+    if (store.lockConfirm) {
+      state.pendingIdx = idx;
+      state.phase = 'pending';
+      el('lockBarText').textContent = `LUKITAAN VASTAUS ${LETTERS[idx]}?`;
+      el('lockBar').classList.remove('hidden');
+      renderAnswers();
+    } else {
+      state.selectedIdx = idx;
+      beginSuspenseReveal();
+    }
+  }
+
+  function cancelPendingAnswer() {
+    if (state.phase !== 'pending') return;
+    state.pendingIdx = null;
+    state.phase = 'choose';
+    el('lockBar').classList.add('hidden');
+    renderAnswers();
+  }
+
+  function confirmLockedAnswer() {
+    if (state.phase !== 'pending' || state.pendingIdx === null) return;
+    state.selectedIdx = state.pendingIdx;
+    state.pendingIdx = null;
+    el('lockBar').classList.add('hidden');
+    beginSuspenseReveal();
+  }
+
+  function beginSuspenseReveal() {
+    clearTimers();
+    state.phase = 'suspense';
+    sfx.lock();
+    renderAnswers();
+    renderLifelines();
+    renderHud();
+
+    // Shorter beat on Q1-Q4, dramatic on Q10-Q15
+    const delay = state.qIdx <= 3 ? 950 : (state.qIdx >= 9 ? 1500 : 1200);
+    state.suspenseId = setTimeout(() => {
+      state.suspenseId = null;
+      revealAnswer();
+    }, delay);
+  }
+
+  function handleTimeout() {
+    state.selectedIdx = null;
+    state.pendingIdx = null;
+    el('lockBar').classList.add('hidden');
+    showToast('Aika loppui!');
+    revealAnswer(true);
+  }
+
+  function revealAnswer(isTimeout = false) {
+    const q = state.deck[state.qIdx];
+    state.phase = 'revealed';
+    const isCorrect = !isTimeout && state.selectedIdx !== null && state.currentOpts[state.selectedIdx]?.isCorrect;
+
+    const dBox = el('debriefBox');
+    dBox.classList.remove('hidden', 'wrong-box');
+
+    if (isCorrect) {
+      sfx.correct(state.qIdx);
+      const isSafe = SAFE_INDEXES.includes(state.qIdx);
+      if (state.qIdx === 14) {
+        state.path.push('🏆');
+        spawnParticles('#ffd966', 44);
+      } else if (isSafe) {
+        state.path.push('🛡️');
+        spawnParticles('#34d399', 30);
+      } else {
+        state.path.push('🟩');
+        spawnParticles('#34d399', 18);
+      }
+
+      el('debriefTitle').textContent = 'NOUX-INTEL JÄLKIPURKU';
+      el('debriefStatus').textContent = isSafe ? 'TURVARAJA SAAVUTETTU ✓' : 'OIKEIN ✓';
+      el('btnNext').textContent = state.qIdx === 14 ? 'KATSO LOPPUTULOS →' : 'SEURAAVA KYSYMYS →';
+    } else {
+      sfx.wrong();
+      state.path.push('🟥');
+      state.endReason = isTimeout ? 'timeout' : 'wrong';
+      state.wonSum = getSafeSum(state.qIdx);
+      dBox.classList.add('wrong-box');
+      el('debriefTitle').textContent = 'NOUX-INTEL JÄLKIPURKU';
+      el('debriefStatus').textContent = isTimeout ? 'AIKA LOPPUI ✕' : 'VÄÄRIN ✕';
+      el('btnNext').textContent = 'KATSO LOPPUTULOS →';
+    }
+
+    el('debriefText').textContent = q.info;
+    renderAnswers();
+    renderLifelines();
+    renderHud();
+  }
+
+  function advanceAfterReveal() {
+    if (state.phase !== 'revealed') return;
+    const isCorrect = state.selectedIdx !== null && state.currentOpts[state.selectedIdx]?.isCorrect;
+
+    if (isCorrect) {
+      if (state.qIdx === 14) {
+        state.endReason = 'won';
+        state.wonSum = LADDER[14];
+        finishGame();
+      } else {
+        state.qIdx++;
+        loadQuestion();
+      }
+    } else {
+      finishGame();
+    }
+  }
+
+  /* =====================================================================
+     LIFELINES (50:50, AUDIENCE, ANALYST, SWAP)
+     ===================================================================== */
+  function useLifeline(key) {
+    if (state.lifelines[key] || state.phase === 'suspense' || state.phase === 'revealed') return;
+    const q = state.deck[state.qIdx];
+
+    if (key === 'fifty') {
+      state.lifelines.fifty = true;
+      sfx.fifty();
+      const wrongIdxs = state.currentOpts
+        .map((o, i) => (!o.isCorrect && !o.eliminated ? i : -1))
+        .filter(i => i >= 0);
+      const toRemove = shuffleWithRng(wrongIdxs, state.rng).slice(0, 2);
+      toRemove.forEach(i => { state.currentOpts[i].eliminated = true; });
+      if (state.pendingIdx !== null && toRemove.includes(state.pendingIdx)) {
+        cancelPendingAnswer();
+      }
+      renderAnswers();
+      renderLifelines();
+      showToast('50:50 käytetty — kaksi väärää poistettu');
+      return;
+    }
+
+    if (key === 'audience') {
+      state.lifelines.audience = true;
+      sfx.audience();
+      renderLifelines();
+      showAudiencePoll(q.tier);
+      return;
+    }
+
+    if (key === 'analyst') {
+      state.lifelines.analyst = true;
+      sfx.phone();
+      renderLifelines();
+      showAnalystCall(q);
+      return;
+    }
+
+    if (key === 'swap') {
+      if (state.qIdx < 5) return;
+      state.lifelines.swap = true;
+      sfx.swap();
+      const usedIds = new Set(state.deck.map(item => item.id));
+      const candidates = QUESTIONS.filter(item => item.tier === q.tier && !usedIds.has(item.id));
+      if (candidates.length > 0) {
+        const replacement = candidates[Math.floor(state.rng() * candidates.length)];
+        state.deck[state.qIdx] = replacement;
+        showToast('Taktinen vaihto: uusi kysymys ladattu!');
+        loadQuestion();
+      } else {
+        renderLifelines();
+        showToast('Ei vapaita varakysymyksiä tällä tasolla.');
+      }
+    }
+  }
+
+  function showAudiencePoll(tier) {
+    const activeIdxs = state.currentOpts
+      .map((o, i) => (!o.eliminated ? i : -1))
+      .filter(i => i >= 0);
+    const correctIdx = state.currentOpts.findIndex(o => o.isCorrect);
+
+    const minCorrect = tier === 1 ? 72 : (tier <= 3 ? 55 : 38);
+    const maxCorrect = tier === 1 ? 88 : (tier <= 3 ? 70 : 55);
+    const targetPct = Math.round(minCorrect + state.rng() * (maxCorrect - minCorrect));
+
+    const votes = [0, 0, 0, 0];
+    votes[correctIdx] = activeIdxs.length === 2 ? Math.max(targetPct, 54) : targetPct;
+    let remaining = 100 - votes[correctIdx];
+    const otherIdxs = activeIdxs.filter(i => i !== correctIdx);
+
+    otherIdxs.forEach((idx, k) => {
+      if (k === otherIdxs.length - 1) {
+        votes[idx] = remaining;
+      } else {
+        const share = Math.floor(remaining * (0.25 + state.rng() * 0.5));
+        votes[idx] = share;
+        remaining -= share;
+      }
+    });
+
+    const chart = el('pollChart');
+    chart.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const col = document.createElement('div');
+      col.className = 'poll-col';
+      const pct = state.currentOpts[i].eliminated ? 0 : votes[i];
+      col.innerHTML = `
+        <div class="poll-pct">${state.currentOpts[i].eliminated ? '—' : pct + '%'}</div>
+        <div class="poll-bar-bg">
+          <div class="poll-bar-fill" style="height:0%" data-h="${pct}%"></div>
+        </div>
+        <div class="poll-letter">${LETTERS[i]}</div>
+      `;
+      chart.appendChild(col);
+    }
+    openModal('audienceModal');
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        chart.querySelectorAll('.poll-bar-fill').forEach(bar => {
+          bar.style.height = bar.dataset.h;
+        });
+      }, 60);
+    });
+  }
+
+  function showAnalystCall(q) {
+    const persona = ANALYSTS[state.analystIdx % ANALYSTS.length];
+    state.analystIdx++;
+    el('analystName').textContent = `SOITTO: ${persona.toUpperCase()}`;
+
+    const correctIdx = state.currentOpts.findIndex(o => o.isCorrect);
+    const activeWrongs = state.currentOpts
+      .map((o, i) => (!o.isCorrect && !o.eliminated ? i : -1))
+      .filter(i => i >= 0);
+
+    const conf = q.tier === 1 ? 92 : (q.tier === 2 ? 84 : (q.tier === 3 ? 74 : (q.tier === 4 ? 62 : 51)));
+    const accuracyRoll = state.rng();
+    const isAccurate = q.tier <= 3 ? true : (q.tier === 4 ? accuracyRoll < 0.85 : accuracyRoll < 0.65);
+
+    const suggestedIdx = isAccurate || activeWrongs.length === 0
+      ? correctIdx
+      : activeWrongs[Math.floor(state.rng() * activeWrongs.length)];
+    const suggestedLetter = LETTERS[suggestedIdx];
+    const suggestedText = state.currentOpts[suggestedIdx].text;
+
+    const msg = q.tier <= 2
+      ? `Tämä on selvä tapaus. Lukitsisin vaihtoehdon ${suggestedLetter} ("${suggestedText}").`
+      : (q.tier <= 4
+        ? `Nopea kenttäarvio: kallistun vahvasti vaihtoehtoon ${suggestedLetter} ("${suggestedText}"). Varmista silti oma logiikkasi ennen lukitusta.`
+        : `Tämä on paha taso 5. Oma paras arvioni on ${suggestedLetter} ("${suggestedText}"), mutta riski on todellinen.`);
+
+    const box = el('analystTranscript');
+    box.innerHTML = `<span id="typedMsg"></span><br><span class="confidence-chip">LUOTTAMUSTASO: ${conf}%</span>`;
+    openModal('analystModal');
+
+    let i = 0;
+    const span = el('typedMsg');
+    if (state.typewriterId) clearInterval(state.typewriterId);
+    state.typewriterId = setInterval(() => {
+      if (i >= msg.length) {
+        clearInterval(state.typewriterId);
+        state.typewriterId = null;
+        return;
+      }
+      span.textContent += msg[i++];
+    }, 18);
+  }
+
+  /* =====================================================================
+     WALK AWAY
+     ===================================================================== */
+  function openWalkAwayModal() {
+    if (state.qIdx <= 0 || state.phase === 'suspense' || state.phase === 'revealed') return;
+    const earned = getCurrentEarned(state.qIdx);
+    el('walkModalText').textContent = `Oletko varma, että haluat lopettaa ja pitää varmat voittosi: ${fmtEur(earned)}?`;
+    openModal('walkModal');
+  }
+
+  function executeWalkAway() {
+    closeModal('walkModal');
+    clearTimers();
+    sfx.walk();
+    state.path.push('💰');
+    state.endReason = 'walk';
+    state.wonSum = getCurrentEarned(state.qIdx);
+    finishGame();
+  }
+
+  /* =====================================================================
+     END GAME, STATS & DISCORD REPORT
+     ===================================================================== */
+  function getRankTitle(sum) {
+    if (sum >= 1000000) return 'PÄÄARKKITEHTI / MILJONÄÄRI';
+    if (sum >= 125000) return 'OSASTOPÄÄLLIKKÖ';
+    if (sum >= 16000) return 'KENTTÄANALYYTIKKO';
+    if (sum >= 1000) return 'TARKKAILIJA';
+    return 'SIVIILI';
+  }
+
+  function buildDiscordReport() {
+    const used = [];
+    if (state.lifelines.fifty) used.push('50:50');
+    if (state.lifelines.audience) used.push('Yleisö');
+    if (state.lifelines.analyst) used.push('Kaveri');
+    if (state.lifelines.swap) used.push('Vaihto');
+    const modeTitle = state.mode === 'daily'
+      ? `PÄIVÄN HAASTE #${String(getDayNumber(state.dateStr)).padStart(3, '0')}`
+      : 'NORMAALI PELI';
+    return [
+      `NOUX-INTEL // HALUATKO MILJONÄÄRIKSI?`,
+      `${formatDateFI(state.dateStr)} | ${modeTitle}`,
+      `Tulos: ${fmtEur(state.wonSum)} (${getRankTitle(state.wonSum)})`,
+      state.path.join('') || '—',
+      `Oljenkorret: ${used.length ? used.join(', ') : 'Ei käytettyjä (puhdas nousu!)'}`
+    ].join('\n');
+  }
+
+  function finishGame() {
+    clearTimers();
+    sfx.stopDrone();
+
+    const report = buildDiscordReport();
+    state.lastShareText = report;
+
+    store.played++;
+    store.totalWon += state.wonSum;
+    if (state.wonSum > store.best) store.best = state.wonSum;
+    if (state.endReason === 'won') store.wins++;
+
+    if (state.mode === 'daily') {
+      const today = getHelsinkiDateStr();
+      const prev = store.lastDailyDate;
+      if (prev && prev !== today) {
+        const diff = getDayNumber(today) - getDayNumber(prev);
+        store.dailyStreak = diff === 1 ? store.dailyStreak + 1 : 1;
+      } else if (!prev) {
+        store.dailyStreak = 1;
+      }
+      store.lastDailyDate = today;
+      store.lastDailySummary = {
+        dayNum: getDayNumber(today),
+        reason: state.endReason,
+        sum: state.wonSum,
+        path: state.path.join(''),
+        report
+      };
+    }
+    saveStore();
+
+    const badgeMap = {
+      won: 'MILJONÄÄRI // KIERROS SUORITETTU',
+      walk: 'TAKTINEN VETÄYTYMINEN',
+      wrong: 'PELI PÄÄTTYI // TURVARAJA',
+      timeout: 'AIKA LOPPUI // TURVARAJA'
+    };
+    const headMap = {
+      won: 'PÄÄVOITTO SAAVUTETTU!',
+      walk: 'RAHAT TALTEEN',
+      wrong: 'VASTAUS OLI VÄÄRIN',
+      timeout: 'AIKA LOPPUI'
+    };
+    el('endBadge').textContent = badgeMap[state.endReason] || 'TULOS';
+    el('endHeadline').textContent = headMap[state.endReason] || 'PELI PÄÄTTYI';
+    el('endSum').textContent = fmtEur(state.wonSum);
+    el('endRank').textContent = getRankTitle(state.wonSum);
+    el('endPath').textContent = state.path.join('');
+    el('sharePreview').textContent = report;
+
+    showScreen('end');
+  }
+
+  function copyDiscordReport() {
+    const txt = state.lastShareText || buildDiscordReport();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast('Discord-raportti kopioitu!');
+      }).catch(() => fallbackCopy(txt));
+    } else {
+      fallbackCopy(txt);
+    }
+  }
+
+  function fallbackCopy(txt) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('Discord-raportti kopioitu!');
+    } catch (e) {
+      showToast('Kopiointi epäonnistui — valitse teksti käsin.');
+    }
+    ta.remove();
+  }
+
+  /* =====================================================================
+     KEYBOARD SHORTCUTS (1-4 / A-D, Enter, M)
+     ===================================================================== */
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toUpperCase();
+    if (k === 'M') {
+      toggleMute();
+      return;
+    }
+    if (state.screen !== 'game') return;
+    if (!el('audienceModal').classList.contains('hidden') ||
+        !el('analystModal').classList.contains('hidden') ||
+        !el('walkModal').classList.contains('hidden') ||
+        !el('ladderModal').classList.contains('hidden')) {
+      return;
+    }
+
+    if (k === 'ENTER' || k === ' ') {
+      if (state.phase === 'pending') {
+        e.preventDefault();
+        confirmLockedAnswer();
+      } else if (state.phase === 'revealed') {
+        e.preventDefault();
+        advanceAfterReveal();
+      }
+      return;
+    }
+
+    const map = { '1': 0, 'A': 0, '2': 1, 'B': 1, '3': 2, 'C': 2, '4': 3, 'D': 3 };
+    if (k in map && (state.phase === 'choose' || state.phase === 'pending')) {
+      e.preventDefault();
+      onSelectOption(map[k]);
+    }
+  });
+
+  // Expose handlers to HTML
+  window.startGame = startGame;
+  window.goHome = goHome;
+  window.confirmReturnHome = confirmReturnHome;
+  window.toggleMute = toggleMute;
+  window.toggleLockConfirm = toggleLockConfirm;
+  window.cycleTimerSetting = cycleTimerSetting;
+  window.openLadderDrawer = openLadderDrawer;
+  window.closeModal = closeModal;
+  window.cancelPendingAnswer = cancelPendingAnswer;
+  window.confirmLockedAnswer = confirmLockedAnswer;
+  window.advanceAfterReveal = advanceAfterReveal;
+  window.openWalkAwayModal = openWalkAwayModal;
+  window.executeWalkAway = executeWalkAway;
+  window.copyDiscordReport = copyDiscordReport;
+
+  // Boot
+  renderStartStats();
+  showScreen('start');
+})();
+</script>
+</body>
+</html>
